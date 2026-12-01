@@ -76,9 +76,11 @@ ol{padding-left:22px}
     <div class="box">
       <h2>Zur Weltbühne</h2>
       <p id="hello"></p>
-      <div class="row" id="createrow" hidden><button class="btn" id="create">Neue Welt erstellen (ich bin Spielleiter)</button></div>
-      <label>Weltcode<input id="codein" maxlength="4" autocapitalize="characters"></label>
-      <div class="row"><button class="btn alt" id="join">Welt beitreten</button></div>
+      <p id="nowld">Die Welt wurde noch nicht gestartet. Sobald der Admin sie startet, geht es für alle automatisch los.</p>
+      <div id="createrow" style="display:grid;gap:10px" hidden>
+        <label>Season<input id="cseason" type="number" min="1" value="1"></label>
+        <div class="row"><button class="btn" id="create">Welt erstellen</button></div>
+      </div>
     </div>
     <details>
       <summary>Was ist PRÄSIDENT?</summary>
@@ -106,7 +108,7 @@ ol{padding-left:22px}
   <section id="game" hidden style="display:grid;gap:18px">
     <div class="box">
       <div class="bar"><span class="pill" id="rnd"></span><span id="role"></span></div>
-      <div class="bar"><div>Weltcode <span class="code" id="wc"></span></div><button class="btn alt" id="leave" type="button">Welt verlassen</button></div>
+      <div class="bar"><div>Season <span class="code" id="wc"></span></div></div>
     </div>
     <div class="tabs" id="tabs" role="group" aria-label="Bereiche"></div>
     <div id="view" style="display:grid;gap:18px"></div>
@@ -142,24 +144,24 @@ const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Objec
 const say=t=>$("#msg").textContent=t||"";
 
 let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
-const ref=()=>doc(db,"worlds",code);
+const ref=()=>doc(db,"worlds","main");
 const reg=f=>ups.push(f);
 const AE={"auth/email-already-in-use":"Diese E-Mail ist schon registriert.","auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/missing-password":"Gib ein Passwort ein.","auth/operation-not-allowed":"Aktiviere in Firebase unter Authentication die Anmeldung mit E-Mail/Passwort."};
 const run=async f=>{try{await f();say("")}catch(e){say(AE[e.code]||e.message)}};
 
-function listen(c){
-  code=c;unsub&&unsub();viewKey="";tab=null;
+let joining=false;
+function listen(){
+  unsub&&unsub();viewKey="";tab=null;
   unsub=onSnapshot(ref(),s=>{
-    if(!s.exists()){leave();say("Diese Welt gibt es nicht (mehr).");return}
-    W=s.data();render();
+    W=s.exists()?s.data():null;
+    if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&profile){
+      joining=true;
+      updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
+    }
+    render();
   },e=>say("Verbindungsproblem: "+e.message));
-  try{localStorage.setItem("wcode",c)}catch{}
 }
-function leave(){
-  unsub&&unsub();W=null;code=null;viewKey="";
-  try{localStorage.removeItem("wcode")}catch{}
-  render();
-}
+function leave(){unsub&&unsub();unsub=null;W=null;viewKey="";render()}
 
 function render(){
   show();
@@ -167,7 +169,7 @@ function render(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
   if(W.round!=seenRound){seenRound=W.round;draft.act=null}
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
-  $("#wc").textContent=code;
+  $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
   const tabs=gm?[["eval","Auswertung"],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
@@ -202,7 +204,7 @@ function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
   reg(()=>{
-    const items=[...W.news].reverse().map(n=>h("div",{class:"news"},h("h3",{},"Nach Runde "+n.round),h("p",{},n.text)));
+    const items=[...W.news].reverse().map(n=>h("div",{class:"news"},h("h3",{},(n.season?"Season "+n.season+" · ":"")+"Nach Runde "+n.round),h("p",{},n.text)));
     list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Nachrichten. Nach der ersten Auswertung erscheinen sie hier.")]));
   });
   return[box];
@@ -234,6 +236,12 @@ function mineView(){
     h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),ta,h("div",{class:"row"},save),st)];
 }
 
+function seasonBox(){
+  const inp=h("input",{type:"number",min:"1",value:String(W.season||1)});
+  return h("div",{class:"box"},h("h2",{},"Season"),h("label",{},"Aktuelle Season",inp),
+    h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{const v=parseInt(inp.value);if(!(v>=1))return say("Gib eine Season ab 1 ein.");run(()=>updateDoc(ref(),{season:v}))}},"Season speichern")));
+}
+
 function gmLobby(){
   const nn=h("input",{maxlength:"24",placeholder:"Name des NPC-Landes"});
   const ns=h("select",{},...SK.map(s=>h("option",{value:s.k},s.i+" "+s.n)));
@@ -243,9 +251,9 @@ function gmLobby(){
   }},"NPC-Land hinzufügen");
   const start=h("button",{class:"btn",type:"button",onclick:()=>run(()=>updateDoc(ref(),{status:"running",round:1}))},"Spiel starten (Runde 1)");
   const info=h("p",{class:"muted"});
-  reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Teile den Code, sobald Spieler beitreten, siehst du sie unten."});
-  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Teile den Weltcode "+code+" mit deinen Spielern. Jeder Spieler wählt sein Land und seine Fähigkeit."),
-    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),countryList()];
+  reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Noch keine Spieler in der Welt."});
+  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihre Fähigkeit. Starte das Spiel, wenn alle bereit sind."),
+    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),seasonBox(),countryList()];
 }
 
 function evalView(){
@@ -259,33 +267,17 @@ function evalView(){
   ta.value=draft.news;
   const fin=h("button",{class:"btn",type:"button",onclick:()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
-    run(async()=>{await updateDoc(ref(),{news:arrayUnion({round:W.round,text:t}),round:W.round+1,actions:{}});draft.news="";ta.value=""});
+    run(async()=>{await updateDoc(ref(),{news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}});draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
   return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
-    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein."),ta,fin),countryList()];
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein."),ta,fin),seasonBox(),countryList()];
 }
 
 $("#create").onclick=()=>{
-  if(!ok()||profile.role!="admin")return say("Nur der Admin kann Welten erstellen.");
-  const n=profile.name;
-  const c=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ"[Math.random()*23|0]).join("");
-  run(async()=>{await setDoc(doc(db,"worlds",c),{gm:uid,gmName:n,status:"lobby",round:0,players:{},npcs:[],actions:{},news:[]});listen(c)});
+  if(!ok()||profile.role!="admin")return say("Nur der Admin kann die Welt erstellen.");
+  const sn=parseInt($("#cseason").value)||1;
+  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[]}));
 };
-$("#join").onclick=()=>{
-  const n=profile.name,c=$("#codein").value.trim().toUpperCase();
-  if(c.length!=4)return say("Gib einen 4-stelligen Code ein.");
-  run(async()=>{
-    await runTransaction(db,async t=>{
-      const r0=doc(db,"worlds",c),s=await t.get(r0);
-      if(!s.exists())throw Error("Diese Welt gibt es nicht.");
-      const w=s.data();if(w.gm==uid||w.players[uid])return;
-      if(Object.keys(w.players).length>=12)throw Error("Diese Welt ist voll (12 Spieler).");
-      t.update(r0,{["players."+uid]:{name:n,country:"",skill:""}});
-    });
-    listen(c);
-  });
-};
-$("#leave").onclick=leave;
 
 let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
 const ok=()=>!!(uid&&profile&&profile.status=="approved");
@@ -299,6 +291,7 @@ function show(){
   $("#settings").hidden=!a||!inSet;
   $("#setbtn").hidden=!a;
   $("#createrow").hidden=!a||profile.role!="admin";
+  $("#nowld").hidden=!a||profile.role=="admin";
   $("#userbar").hidden=!uid;
   $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
   if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
@@ -346,12 +339,12 @@ function adminWatch(){
 }
 
 onAuthStateChanged(auth,u=>{
-  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
   unsubU=onSnapshot(doc(db,"users",uid),s=>{
     const was=ok();profile=s.exists()?s.data():null;show();
-    if(ok()&&!was){let c=null;try{c=localStorage.getItem("wcode")}catch{}c?listen(c):render()}
+    if(ok()&&!was)listen();
     if(ok()&&profile.role=="admin"&&!unsubA)adminWatch();
   },e=>say("Fehler: "+e.message));
 });
