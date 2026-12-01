@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRÄSIDENT</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1b2a;--panel:#14273b;--line:#2a4560;--paper:#efe8d6;--amber:#e3a63c;--teal:#4fb3a9;--ink:#1b1812}
+*{box-sizing:border-box;margin:0}
+body{font:17px/1.55 Karla,system-ui,sans-serif;color:var(--paper);background:radial-gradient(ellipse at 50% -10%,#1d3a57,var(--bg) 70%) fixed;min-height:100vh}
+main{max-width:780px;margin:0 auto;padding:20px 16px 72px;display:grid;gap:18px}
+h1{font:800 clamp(46px,12vw,92px)/1 "Bodoni Moda",Georgia,serif;text-align:center;letter-spacing:-.01em}
+h2{font:600 25px/1.2 "Bodoni Moda",Georgia,serif}
+.motto{text-align:center;color:var(--amber);font-size:19px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+input,select,textarea,button{font:inherit;border-radius:10px;border:0;padding:11px 14px}
+input,select,textarea{background:var(--paper);color:var(--ink);width:100%}
+textarea{min-height:170px;resize:vertical}
+label{display:grid;gap:4px;font-weight:600}
+.btn{background:var(--amber);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--paper);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{background:var(--amber);color:var(--ink);font-weight:600;border-radius:999px;padding:4px 14px}
+.code{font:800 30px "Bodoni Moda",Georgia,serif;letter-spacing:.12em;color:var(--amber)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:var(--panel);color:var(--paper);border:1px solid var(--line);cursor:pointer}
+.tab.on{background:var(--paper);color:var(--ink);font-weight:600}
+.skills{display:grid;gap:8px}
+.sk{display:grid;gap:2px;text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
+.sk span{font-size:15px;opacity:.85}
+.sk.on{border-color:var(--amber)}
+.item{border-left:4px solid var(--teal);padding:2px 0 2px 14px}
+.item b{display:block}
+.item p,.news p{white-space:pre-wrap}
+.news{border-left:4px solid var(--amber);padding-left:14px}
+.news h3{font:600 20px "Bodoni Moda",Georgia,serif}
+.muted{opacity:.7}
+.msg{min-height:1.4em;color:var(--amber)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+summary{cursor:pointer;font-weight:600}
+details p,details ol{margin-top:10px}
+ol{padding-left:22px}
+</style>
+</head>
+<body>
+<main>
+  <h1>PRÄSIDENT</h1>
+  <p class="motto">Die Welt gehört den Spielern.</p>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div class="bar" id="userbar" hidden><span id="who"></span><button class="btn alt" id="logout" type="button">Abmelden</button></div>
+
+  <section id="auth" class="box" hidden>
+    <h2 id="atitle">Anmelden</h2>
+    <label hidden>Dein Name<input id="aname" maxlength="16" autocomplete="nickname"></label>
+    <label>E-Mail<input id="aemail" type="email" autocomplete="email"></label>
+    <label>Passwort<input id="apw" type="password" autocomplete="current-password"></label>
+    <div class="row"><button class="btn" id="asub" type="button">Anmelden</button><button class="btn alt" id="amode" type="button">Neuen Account erstellen</button></div>
+    <p class="muted">Neue Accounts müssen vom Admin freigegeben werden.</p>
+  </section>
+
+  <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p></section>
+
+  <section id="home" class="grid" hidden style="display:grid;gap:18px">
+    <div class="box">
+      <h2>Zur Weltbühne</h2>
+      <p id="hello"></p>
+      <div class="row" id="createrow" hidden><button class="btn" id="create">Neue Welt erstellen (ich bin Spielleiter)</button></div>
+      <label>Weltcode<input id="codein" maxlength="4" autocapitalize="characters"></label>
+      <div class="row"><button class="btn alt" id="join">Welt beitreten</button></div>
+    </div>
+    <details>
+      <summary>Was ist PRÄSIDENT?</summary>
+      <p>Ein rundenbasiertes Strategiespiel: Jeder Spieler führt ein eigenes Land. Du baust deine Wirtschaft auf, entwickelst dein Militär, erforschst Technologien, schließt Bündnisse, handelst und verhandelst. Daneben gibt es NPC-Länder, die der Spielleiter steuert. Sie haben eigene Interessen und reagieren auf die Spieler.</p>
+      <p>Es gibt keinen vorgeschriebenen Weg zum Erfolg. Du entscheidest, welche Ziele dein Land verfolgt.</p>
+    </details>
+    <details>
+      <summary>Die Geschichte: Der Wiederaufstieg</summary>
+      <p>Fünf Jahre sind vergangen, seit eine gewaltige Wirtschaftskrise die Welt erschütterte: „Der Schwarze Monat“. Banken brachen zusammen, Handelsbeziehungen wurden zerstört, viele Länder verloren ihren Wohlstand.</p>
+      <p>Jetzt bauen die Nationen ihre Wirtschaft wieder auf. Alte Bündnisse werden neu verhandelt, und der Wettbewerb um Rohstoffe, Energie und Einfluss wächst. Die Welt steht an einem Wendepunkt, und jede Nation entscheidet selbst, wie ihre Zukunft aussieht.</p>
+    </details>
+    <details>
+      <summary>So läuft eine Runde</summary>
+      <ol>
+        <li>Du teilst deine Entscheidungen und Aktionen mit.</li>
+        <li>Der Spielleiter wertet sie aus, und die NPC-Länder handeln selbstständig.</li>
+        <li>Die wichtigsten Ereignisse erscheinen in den Weltnews.</li>
+        <li>Die nächste Runde beginnt. Entscheidungen können langfristige Folgen haben.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section id="admin" class="box" hidden><h2>Admin: Accounts</h2><div id="userlist" style="display:grid;gap:12px"></div></section>
+
+  <section id="game" hidden style="display:grid;gap:18px">
+    <div class="box">
+      <div class="bar"><span class="pill" id="rnd"></span><span id="role"></span></div>
+      <div class="bar"><div>Weltcode <span class="code" id="wc"></span></div><button class="btn alt" id="leave" type="button">Welt verlassen</button></div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Bereiche"></div>
+    <div id="view" style="display:grid;gap:18px"></div>
+  </section>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyBXQLR65HjCwBcz6Os8Ri01qVIondrLbLQ",
+  authDomain:"praesident-623df.firebaseapp.com",
+  projectId:"praesident-623df",
+  storageBucket:"praesident-623df.firebasestorage.app",
+  messagingSenderId:"288000096749",
+  appId:"1:288000096749:web:8032fd097a812ad2f88fe4"
+});
+const db=getFirestore(app), auth=getAuth(app);
+
+const SK=[
+ {k:"mil",i:"⚔️",n:"Militär",d:"Günstigere militärische Produktion, Schwerpunkt auf Streitkräften und Verteidigung."},
+ {k:"wir",i:"💰",n:"Wirtschaft",d:"Höhere Einnahmen und Vorteile bei der wirtschaftlichen Entwicklung."},
+ {k:"tec",i:"🔬",n:"Technologie",d:"Schnellere Forschung und Vorteile bei technischen Entwicklungen."},
+ {k:"dip",i:"🤝",n:"Diplomatie",d:"Mehr diplomatischer Einfluss, Vorteile bei Verhandlungen und Bündnissen."},
+ {k:"geh",i:"🕵️",n:"Geheimdienst",d:"Effektivere Geheimdienstaktionen und Vorteile bei der Informationsbeschaffung."}
+];
+const skName=k=>{const s=SK.find(x=>x.k==k);return s?s.i+" "+s.n:"keine Fähigkeit"};
+
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
+const say=t=>$("#msg").textContent=t||"";
+
+let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
+const ref=()=>doc(db,"worlds",code);
+const reg=f=>ups.push(f);
+const AE={"auth/email-already-in-use":"Diese E-Mail ist schon registriert.","auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/missing-password":"Gib ein Passwort ein.","auth/operation-not-allowed":"Aktiviere in Firebase unter Authentication die Anmeldung mit E-Mail/Passwort."};
+const run=async f=>{try{await f();say("")}catch(e){say(AE[e.code]||e.message)}};
+
+function listen(c){
+  code=c;unsub&&unsub();viewKey="";tab=null;
+  unsub=onSnapshot(ref(),s=>{
+    if(!s.exists()){leave();say("Diese Welt gibt es nicht (mehr).");return}
+    W=s.data();render();
+  },e=>say("Verbindungsproblem: "+e.message));
+  try{localStorage.setItem("wcode",c)}catch{}
+}
+function leave(){
+  unsub&&unsub();W=null;code=null;viewKey="";
+  try{localStorage.removeItem("wcode")}catch{}
+  render();
+}
+
+function render(){
+  show();
+  if(!W||!ok())return;
+  const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  if(W.round!=seenRound){seenRound=W.round;draft.act=null}
+  $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
+  $("#wc").textContent=code;
+  $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
+  const tabs=gm?[["eval","Auswertung"],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["news","Weltnews"],["land","Länder"]];
+  if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
+  $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;render()}},n)));
+  const key=[tab,W.status,W.round,gm,!!(me&&me.country)].join();
+  if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
+  ups.forEach(f=>f());
+}
+
+function build(){
+  const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  if(tab=="news")return newsView();
+  if(tab=="land")return landView();
+  if(gm)return lobby?gmLobby():evalView();
+  if(!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet. Tritt mit dem Code erneut bei.")];
+  return lobby||!me.country?setupView():mineView();
+}
+
+function countryList(){
+  const box=h("div",{class:"box"},h("h2",{},"Länder der Welt")),list=h("div",{style:"display:grid;gap:10px"});
+  box.append(list);
+  reg(()=>{
+    const items=Object.values(W.players).map(p=>h("div",{class:"item"},h("b",{},p.country||"(wählt noch ein Land)"),"Präsident "+p.name+" · "+skName(p.skill)));
+    for(const n of W.npcs)items.push(h("div",{class:"item",style:"border-color:var(--amber)"},h("b",{},n.name+" (NPC)"),"Vom Spielleiter gesteuert · "+skName(n.skill)));
+    list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Länder.")]));
+  });
+  return box;
+}
+const landView=()=>[countryList()];
+
+function newsView(){
+  const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
+  box.append(list);
+  reg(()=>{
+    const items=[...W.news].reverse().map(n=>h("div",{class:"news"},h("h3",{},"Nach Runde "+n.round),h("p",{},n.text)));
+    list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Nachrichten. Nach der ersten Auswertung erscheinen sie hier.")]));
+  });
+  return[box];
+}
+
+function setupView(){
+  const me=W.players[uid];let pick=me.skill||"";
+  const inp=h("input",{maxlength:"24",value:me.country||"",placeholder:"z. B. Nordarkon"});
+  const grid=h("div",{class:"skills"});
+  const draw=()=>grid.replaceChildren(...SK.map(s=>h("button",{type:"button",class:"sk"+(pick==s.k?" on":""),"aria-pressed":String(pick==s.k),onclick:()=>{pick=s.k;draw()}},h("b",{},s.i+" "+s.n),h("span",{},s.d))));
+  draw();
+  const save=h("button",{class:"btn",type:"button",onclick:()=>{
+    const c=inp.value.trim();if(!c||!pick)return say("Gib deinem Land einen Namen und wähle eine Fähigkeit.");
+    run(()=>updateDoc(ref(),{["players."+uid+".country"]:c,["players."+uid+".skill"]:pick}));
+  }},"Land speichern");
+  const lobby=W.status=="lobby";
+  return[h("div",{class:"box"},h("h2",{},"Dein Land"),h("label",{},"Name des Landes",inp),h("p",{},"Wähle eine nationale Fähigkeit:"),grid,save,
+    h("p",{class:"muted"},lobby?"Du kannst dein Land bis zum Start ändern. Der Spielleiter startet die Welt.":"Die Welt läuft schon. Wähle dein Land, dann kannst du mitspielen.")),countryList()];
+}
+
+function mineView(){
+  const me=W.players[uid],sk=SK.find(s=>s.k==me.skill);
+  const ta=h("textarea",{placeholder:"Was tut dein Land in dieser Runde? Wirtschaft, Militär, Forschung, Diplomatie, Handel ...",oninput:()=>{draft.act=ta.value}});
+  ta.value=draft.act!=null?draft.act:(W.actions[uid]||"");
+  const st=h("p",{class:"muted"});
+  const save=h("button",{class:"btn",type:"button",onclick:()=>run(async()=>{await updateDoc(ref(),{["actions."+uid]:ta.value.trim()});draft.act=ta.value})},"Aktionen einreichen");
+  reg(()=>{const a=W.actions[uid];st.textContent=a?"Eingereicht für Runde "+W.round+". Du kannst sie bis zur Auswertung noch ändern.":"Für diese Runde hast du noch nichts eingereicht."});
+  return[h("div",{class:"box"},h("h2",{},me.country),h("p",{},"Präsident "+me.name+" · "+skName(me.skill)),sk?h("p",{class:"muted"},sk.d):null),
+    h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),ta,h("div",{class:"row"},save),st)];
+}
+
+function gmLobby(){
+  const nn=h("input",{maxlength:"24",placeholder:"Name des NPC-Landes"});
+  const ns=h("select",{},...SK.map(s=>h("option",{value:s.k},s.i+" "+s.n)));
+  const add=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const n=nn.value.trim();if(!n)return say("Gib dem NPC-Land einen Namen.");
+    run(async()=>{await updateDoc(ref(),{npcs:arrayUnion({id:Date.now().toString(36),name:n,skill:ns.value})});nn.value=""});
+  }},"NPC-Land hinzufügen");
+  const start=h("button",{class:"btn",type:"button",onclick:()=>run(()=>updateDoc(ref(),{status:"running",round:1}))},"Spiel starten (Runde 1)");
+  const info=h("p",{class:"muted"});
+  reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Teile den Code, sobald Spieler beitreten, siehst du sie unten."});
+  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Teile den Weltcode "+code+" mit deinen Spielern. Jeder Spieler wählt sein Land und seine Fähigkeit."),
+    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),countryList()];
+}
+
+function evalView(){
+  const list=h("div",{style:"display:grid;gap:12px"});
+  reg(()=>{
+    const ids=Object.keys(W.players);
+    list.replaceChildren(...(ids.length?ids.map(id=>{const p=W.players[id],a=W.actions[id];
+      return h("div",{class:"item"},h("b",{},(p.country||"Ohne Land")+" · Präsident "+p.name),h("p",a?{}:{class:"muted"},a||"Noch nichts eingereicht."))}):[h("p",{class:"muted"},"Keine Spieler.")]));
+  });
+  const ta=h("textarea",{placeholder:"Die wichtigsten Ereignisse dieser Runde: Bündnisse, Wirtschaft, Konflikte, Forschung, Aktionen der NPC-Länder ...",oninput:()=>{draft.news=ta.value}});
+  ta.value=draft.news;
+  const fin=h("button",{class:"btn",type:"button",onclick:()=>{
+    const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
+    run(async()=>{await updateDoc(ref(),{news:arrayUnion({round:W.round,text:t}),round:W.round+1,actions:{}});draft.news="";ta.value=""});
+  }},"Runde abschließen und Weltnews veröffentlichen");
+  return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein."),ta,fin),countryList()];
+}
+
+$("#create").onclick=()=>{
+  if(!ok()||profile.role!="admin")return say("Nur der Admin kann Welten erstellen.");
+  const n=profile.name;
+  const c=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ"[Math.random()*23|0]).join("");
+  run(async()=>{await setDoc(doc(db,"worlds",c),{gm:uid,gmName:n,status:"lobby",round:0,players:{},npcs:[],actions:{},news:[]});listen(c)});
+};
+$("#join").onclick=()=>{
+  const n=profile.name,c=$("#codein").value.trim().toUpperCase();
+  if(c.length!=4)return say("Gib einen 4-stelligen Code ein.");
+  run(async()=>{
+    await runTransaction(db,async t=>{
+      const r0=doc(db,"worlds",c),s=await t.get(r0);
+      if(!s.exists())throw Error("Diese Welt gibt es nicht.");
+      const w=s.data();if(w.gm==uid||w.players[uid])return;
+      if(Object.keys(w.players).length>=12)throw Error("Diese Welt ist voll (12 Spieler).");
+      t.update(r0,{["players."+uid]:{name:n,country:"",skill:""}});
+    });
+    listen(c);
+  });
+};
+$("#leave").onclick=leave;
+
+let profile=null,unsubU=null,unsubA=null,mode="in";
+const ok=()=>!!(uid&&profile&&profile.status=="approved");
+function show(){
+  const a=ok();
+  $("#auth").hidden=!!uid;
+  $("#wait").hidden=!uid||a;
+  $("#home").hidden=!a||!!W;
+  $("#game").hidden=!a||!W;
+  $("#admin").hidden=!a||profile.role!="admin"||!!W;
+  $("#createrow").hidden=!a||profile.role!="admin";
+  $("#userbar").hidden=!uid;
+  $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
+  if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
+  if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
+}
+function authUI(){
+  const up=mode=="up";
+  $("#aname").parentElement.hidden=!up;
+  $("#atitle").textContent=up?"Registrieren":"Anmelden";
+  $("#asub").textContent=up?"Account erstellen":"Anmelden";
+  $("#amode").textContent=up?"Ich habe schon einen Account":"Neuen Account erstellen";
+}
+$("#amode").onclick=()=>{mode=mode=="in"?"up":"in";authUI()};
+$("#asub").onclick=()=>run(async()=>{
+  const email=$("#aemail").value.trim(),pw=$("#apw").value,name=$("#aname").value.trim();
+  if(mode=="in"){await signInWithEmailAndPassword(auth,email,pw);return}
+  if(!name)throw Error("Gib einen Namen ein.");
+  const cr=await createUserWithEmailAndPassword(auth,email,pw),id=cr.user.uid,b=writeBatch(db);
+  const first=!(await getDoc(doc(db,"config","admin"))).exists();
+  if(first){b.set(doc(db,"config","admin"),{uid:id});b.set(doc(db,"users",id),{name,email,role:"admin",status:"approved"})}
+  else b.set(doc(db,"users",id),{name,email,role:"player",status:"pending"});
+  await b.commit();
+});
+$("#logout").onclick=()=>{leave();signOut(auth)};
+
+function adminWatch(){
+  unsubA=onSnapshot(collection(db,"users"),s=>{
+    const ord={pending:0,rejected:1,approved:2};
+    const us=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!=uid).sort((a,b)=>ord[a.status]-ord[b.status]);
+    const set=(u,st)=>run(()=>updateDoc(doc(db,"users",u.id),{status:st}));
+    const b=(t,f,alt)=>h("button",{class:"btn"+(alt?" alt":""),type:"button",onclick:f},t);
+    const lab={pending:"wartet auf Freigabe",approved:"freigegeben",rejected:"abgelehnt"};
+    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+u.email),h("span",{class:"muted"},lab[u.status]||u.status),
+      h("div",{class:"row",style:"margin-top:6px"},...(u.status=="approved"?[b("Sperren",()=>set(u,"rejected"),1)]:u.status=="pending"?[b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1)]:[b("Annehmen",()=>set(u,"approved"))]))));
+    $("#userlist").replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine weiteren Accounts.")]));
+  },e=>say(e.message));
+}
+
+onAuthStateChanged(auth,u=>{
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;
+  if(!u){uid=null;W=null;authUI();show();return}
+  uid=u.uid;show();
+  unsubU=onSnapshot(doc(db,"users",uid),s=>{
+    const was=ok();profile=s.exists()?s.data():null;show();
+    if(ok()&&!was){let c=null;try{c=localStorage.getItem("wcode")}catch{}c?listen(c):render()}
+    if(ok()&&profile.role=="admin"&&!unsubA)adminWatch();
+  },e=>say("Fehler: "+e.message));
+});
+authUI();
+</script>
+</body>
+</html>
