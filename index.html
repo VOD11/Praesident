@@ -53,7 +53,7 @@ ol{padding-left:22px}
   <p class="motto">Die Welt gehört den Spielern.</p>
   <p class="msg" id="msg" role="status"></p>
 
-  <div class="bar" id="userbar" hidden><span id="who"></span><button class="btn alt" id="logout" type="button">Abmelden</button></div>
+  <div class="bar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
 
   <section id="auth" class="box" hidden>
     <h2 id="atitle">Anmelden</h2>
@@ -62,6 +62,12 @@ ol{padding-left:22px}
     <label>Passwort<input id="apw" type="password" autocomplete="current-password"></label>
     <div class="row"><button class="btn" id="asub" type="button">Anmelden</button><button class="btn alt" id="amode" type="button">Neuen Account erstellen</button></div>
     <p class="muted">Neue Accounts müssen vom Admin freigegeben werden.</p>
+  </section>
+
+  <section id="settings" class="box" hidden>
+    <h2>Einstellungen</h2>
+    <label>Dein Name<input id="sname" maxlength="16" autocomplete="nickname"></label>
+    <div class="row"><button class="btn" id="ssave" type="button">Name speichern</button><button class="btn alt" id="sback" type="button">Zurück</button></div>
   </section>
 
   <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p></section>
@@ -281,15 +287,17 @@ $("#join").onclick=()=>{
 };
 $("#leave").onclick=leave;
 
-let profile=null,unsubU=null,unsubA=null,mode="in";
+let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
 const ok=()=>!!(uid&&profile&&profile.status=="approved");
 function show(){
   const a=ok();
   $("#auth").hidden=!!uid;
   $("#wait").hidden=!uid||a;
-  $("#home").hidden=!a||!!W;
-  $("#game").hidden=!a||!W;
-  $("#admin").hidden=!a||profile.role!="admin"||!!W;
+  $("#home").hidden=!a||!!W||inSet;
+  $("#game").hidden=!a||!W||inSet;
+  $("#admin").hidden=!a||profile.role!="admin"||!!W||inSet;
+  $("#settings").hidden=!a||!inSet;
+  $("#setbtn").hidden=!a;
   $("#createrow").hidden=!a||profile.role!="admin";
   $("#userbar").hidden=!uid;
   $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
@@ -314,7 +322,15 @@ $("#asub").onclick=()=>run(async()=>{
   else b.set(doc(db,"users",id),{name,email,role:"player",status:"pending"});
   await b.commit();
 });
-$("#logout").onclick=()=>{leave();signOut(auth)};
+$("#logout").onclick=()=>{inSet=false;leave();signOut(auth)};
+$("#setbtn").onclick=()=>{inSet=true;$("#sname").value=profile.name;show()};
+$("#sback").onclick=()=>{inSet=false;show()};
+$("#ssave").onclick=()=>run(async()=>{
+  const n=$("#sname").value.trim();if(!n)throw Error("Der Name darf nicht leer sein.");
+  await updateDoc(doc(db,"users",uid),{name:n});
+  if(W&&W.players[uid])await updateDoc(ref(),{["players."+uid+".name"]:n});
+  inSet=false;show();
+});
 
 function adminWatch(){
   unsubA=onSnapshot(collection(db,"users"),s=>{
