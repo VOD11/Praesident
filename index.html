@@ -64,7 +64,7 @@ ol{padding-left:22px}
   <section id="auth" class="box" hidden>
     <h2 id="atitle">Anmelden</h2>
     <label hidden>Dein Name<input id="aname" maxlength="16" autocomplete="nickname"></label>
-    <label>E-Mail<input id="aemail" type="email" autocomplete="email"></label>
+    <label>E-Mail oder Benutzername<input id="aemail" autocapitalize="none" autocomplete="username"></label>
     <label>Passwort<input id="apw" type="password" autocomplete="current-password"></label>
     <div class="row"><button class="btn" id="asub" type="button">Anmelden</button><button class="btn alt" id="amode" type="button">Neuen Account erstellen</button></div>
     <p class="muted">Neue Accounts müssen vom Admin freigegeben werden.</p>
@@ -109,7 +109,20 @@ ol{padding-left:22px}
     </details>
   </section>
 
-  <section id="admin" class="box" hidden><h2>Admin: Accounts</h2><div id="userlist" style="display:grid;gap:12px"></div></section>
+  <section id="admin" class="box" hidden>
+    <h2>Admin: Accounts</h2>
+    <details>
+      <summary>Account ohne E-Mail erstellen</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <label>Anzeigename<input id="mkname" maxlength="16"></label>
+        <label>Benutzername<input id="mkuser" maxlength="20" autocapitalize="none" autocomplete="off"></label>
+        <label>Passwort (mindestens 6 Zeichen)<input id="mkpw" autocomplete="off"></label>
+        <div class="row"><button class="btn" id="mk" type="button">Account erstellen</button></div>
+        <p class="muted">Der Account ist sofort freigegeben. Gib dem Spieler Benutzername und Passwort, er meldet sich damit an.</p>
+      </div>
+    </details>
+    <div id="userlist" style="display:grid;gap:12px"></div>
+  </section>
 
   <section id="game" hidden style="display:grid;gap:18px">
     <div class="box">
@@ -124,16 +137,17 @@ ol{padding-left:22px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const app=initializeApp({
+const cfg={
   apiKey:"AIzaSyBXQLR65HjCwBcz6Os8Ri01qVIondrLbLQ",
   authDomain:"praesident-623df.firebaseapp.com",
   projectId:"praesident-623df",
   storageBucket:"praesident-623df.firebasestorage.app",
   messagingSenderId:"288000096749",
   appId:"1:288000096749:web:8032fd097a812ad2f88fe4"
-});
+};
+const app=initializeApp(cfg);
 const db=getFirestore(app), auth=getAuth(app);
 
 const SK=[
@@ -179,7 +193,7 @@ function listen(){
     W=s.exists()?s.data():null;
     if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
     ensureStats();
-    if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&profile){
+    if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
     }
@@ -377,7 +391,7 @@ function show(){
   $("#userbar").hidden=!uid;
   $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
   if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
-  if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
+  if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="removed"?"Dein Account wurde vom Admin entfernt.":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
 }
 function authUI(){
   const up=mode=="up";
@@ -388,8 +402,9 @@ function authUI(){
 }
 $("#amode").onclick=()=>{mode=mode=="in"?"up":"in";authUI()};
 $("#asub").onclick=()=>run(async()=>{
-  const email=$("#aemail").value.trim(),pw=$("#apw").value,name=$("#aname").value.trim();
-  if(mode=="in"){await signInWithEmailAndPassword(auth,email,pw);return}
+  let email=$("#aemail").value.trim().toLowerCase();const pw=$("#apw").value,name=$("#aname").value.trim();
+  if(mode=="in"){if(!email.includes("@"))email+="@praesident.game";await signInWithEmailAndPassword(auth,email,pw);return}
+  if(!email.includes("@"))throw Error("Gib eine gültige E-Mail-Adresse ein.");
   if(!name)throw Error("Gib einen Namen ein.");
   const cr=await createUserWithEmailAndPassword(auth,email,pw),id=cr.user.uid,b=writeBatch(db);
   const first=!(await getDoc(doc(db,"config","admin"))).exists();
@@ -397,6 +412,21 @@ $("#asub").onclick=()=>run(async()=>{
   else b.set(doc(db,"users",id),{name,email,role:"player",status:"pending"});
   await b.commit();
 });
+$("#mk").onclick=async()=>{
+  try{
+    if(!ok()||profile.role!="admin")throw Error("Nur der Admin kann Accounts erstellen.");
+    const name=$("#mkname").value.trim(),un=$("#mkuser").value.trim().toLowerCase(),pw=$("#mkpw").value;
+    if(!name)throw Error("Gib einen Anzeigenamen ein.");
+    if(!/^[a-z0-9._-]{3,20}$/.test(un))throw Error("Benutzername: 3 bis 20 Zeichen, nur Buchstaben, Zahlen, Punkt und Strich.");
+    if(pw.length<6)throw Error("Das Passwort braucht mindestens 6 Zeichen.");
+    const email=un+"@praesident.game",a2=getAuth(initializeApp(cfg,"second-"+Date.now()));
+    const cr=await createUserWithEmailAndPassword(a2,email,pw);
+    await setDoc(doc(db,"users",cr.user.uid),{name,email,username:un,role:"player",status:"approved",createdBy:uid});
+    await signOut(a2);
+    for(const x of["#mkname","#mkuser","#mkpw"])$(x).value="";
+    say("Account erstellt: Benutzername "+un+". Gib ihm das Passwort weiter.");
+  }catch(e){say(AE[e.code]||e.message)}
+};
 $("#logout").onclick=()=>{inSet=false;leave();signOut(auth)};
 $("#setbtn").onclick=()=>{inSet=true;$("#sname").value=profile.name;show()};
 $("#sback").onclick=()=>{inSet=false;show()};
@@ -409,13 +439,22 @@ $("#ssave").onclick=()=>run(async()=>{
 
 function adminWatch(){
   unsubA=onSnapshot(collection(db,"users"),s=>{
-    const ord={pending:0,rejected:1,approved:2};
+    const ord={pending:0,rejected:1,approved:2,removed:3};
     const us=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!=uid).sort((a,b)=>ord[a.status]-ord[b.status]);
     const set=(u,st)=>run(()=>updateDoc(doc(db,"users",u.id),{status:st}));
     const b=(t,f,alt)=>h("button",{class:"btn"+(alt?" alt":""),type:"button",onclick:f},t);
-    const lab={pending:"wartet auf Freigabe",approved:"freigegeben",rejected:"abgelehnt"};
-    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+u.email),h("span",{class:"muted"},lab[u.status]||u.status),
-      h("div",{class:"row",style:"margin-top:6px"},...(u.status=="approved"?[b("Sperren",()=>set(u,"rejected"),1)]:u.status=="pending"?[b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1)]:[b("Annehmen",()=>set(u,"approved"))]))));
+    const lab={pending:"wartet auf Freigabe",approved:"freigegeben",rejected:"abgelehnt",removed:"entfernt"};
+    const rem=u=>{if(!confirm("Account von "+u.name+" wirklich entfernen? Der Spieler wird auch aus der Welt gelöscht."))return;
+      run(async()=>{
+        await updateDoc(doc(db,"users",u.id),{status:"removed"});
+        if(W&&W.players&&W.players[u.id])await updateDoc(ref(),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()});
+      })};
+    const btns=u=>u.status=="approved"?[b("Sperren",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
+      :u.status=="pending"?[b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
+      :u.status=="removed"?[b("Wiederherstellen",()=>set(u,"approved"))]
+      :[b("Annehmen",()=>set(u,"approved")),b("Entfernen",()=>rem(u),1)];
+    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+(u.username||u.email)),h("span",{class:"muted"},lab[u.status]||u.status),
+      h("div",{class:"row",style:"margin-top:6px"},...btns(u))));
     $("#userlist").replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine weiteren Accounts.")]));
   },e=>say(e.message));
 }
