@@ -217,8 +217,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const dl="Private Chats"+(gm&&waiting().length?" ("+waiting().length+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat","💬 Chat"],["dip",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat","💬 Chat"],["dip",dl],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -229,7 +229,6 @@ function render(){
 function build(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
   if(tab=="chat")return chatView();
-  if(tab=="dip")return dipView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -330,64 +329,74 @@ function thread(a,b,fromName,toName,title,o={}){
     const th=o.pub?msgs.filter(m=>m.public):msgs.filter(m=>!m.public&&m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
     log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
     if(stick)log.scrollTop=log.scrollHeight;
+    if(o.key&&th.length){const tt=th[th.length-1].ts,k=uid+":"+o.key;if((seen[k]||0)<tt){seen[k]=tt;saveSeen()}}
   });
   return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),...(o.noBack?[]:[back])),log,...(o.ro?[h("p",{class:"muted"},"Nur lesen: Dieses Gespräch führen die Spieler untereinander.")]:[ta,h("div",{class:"row"},send)]))];
 }
-function dipPlayer(){
-  const list=h("div",{style:"display:grid;gap:8px"});
-  reg(()=>{
-    const row=(id,label,arr)=>{const l=arr[arr.length-1];return h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=id;draft.msg="";render()}},label+" ("+arr.length+")"+(l?" · "+fmtT(l.ts):""))};
-    list.replaceChildren(...contacts().map(c=>row(c.id,"🔒 "+c.name+" · "+c.sub,msgs.filter(m=>!m.public&&m.parties.includes(c.id)))));
-  });
-  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Hier schreibst du einzelnen Ländern privat. Den Chat mit allen Spielern findest du im Reiter Chat. NPC-Länder antworten über den Spielleiter."),list)];
+let seen={};try{seen=JSON.parse(localStorage.getItem("pseen")||"{}")}catch{}
+const saveSeen=()=>{try{localStorage.setItem("pseen",JSON.stringify(seen))}catch{}};
+const nmOf=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return n.name;const p=W.players[id];return p?(p.country||p.name):"?"};
+function gmConvs(){
+  const npcIds=new Set(W.npcs.map(n=>n.id)),convs={};
+  for(const m of msgs){
+    if(m.public)continue;
+    const npc=m.parties.find(i=>npcIds.has(i)),oth=m.parties.find(i=>i!=npc);
+    const key=npc?npc+"|"+oth:"pp|"+[...m.parties].sort().join("|");
+    const c=convs[key]||(convs[key]={key,title:npc?nmOf(npc)+" (NPC) ↔ "+nmOf(oth):nmOf(m.parties[0])+" ↔ "+nmOf(m.parties[1]),last:0});
+    c.last=m.ts;
+  }
+  return Object.values(convs).sort((a,b)=>b.last-a.last);
 }
-function dipGM(){
-  const list=h("div",{style:"display:grid;gap:8px"}),nw=h("div",{style:"display:grid;gap:8px;margin-top:10px"});
-  reg(()=>{
-    const wait=new Set(waiting()),npcIds=new Set(W.npcs.map(n=>n.id));
-    const nm=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return n.name+" (NPC)";const p=W.players[id];return p?(p.country||p.name):"?"};
-    const convs={};
-    for(const m of msgs){
-      if(m.public)continue;
-      const npc=m.parties.find(i=>npcIds.has(i)),oth=m.parties.find(i=>i!=npc);
-      const key=npc?npc+"|"+oth:"pp|"+[...m.parties].sort().join("|");
-      const c=convs[key]||(convs[key]={key,title:npc?nm(npc)+" ↔ "+nm(oth):nm(m.parties[0])+" ↔ "+nm(m.parties[1]),n:0,last:null});
-      c.n++;c.last=m;
-    }
-    const pub=msgs.filter(m=>m.public);
-    const rows=Object.values(convs).sort((x,y)=>y.last.ts-x.last.ts);
-    list.replaceChildren(...(rows.length?rows.map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.key;draft.msg="";render()}},
-      (wait.has(c.key)?"● ":"")+c.title+" ("+c.n+")"+(c.last?" · "+fmtT(c.last.ts)+" · "+c.last.fromName+": "+c.last.text.slice(0,40):""))):[h("p",{class:"muted"},"Noch keine privaten Gespräche.")]));
-    const pls=Object.entries(W.players).filter(([,p])=>p.country),btns=[];
-    for(const n of W.npcs)for(const[id,p]of pls)btns.push(h("button",{class:"btn alt mini",type:"button",onclick:()=>{chat=n.id+"|"+id;draft.msg="";render()}},n.name+" ↔ "+p.country));
-    nw.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
-  });
-  return[h("div",{class:"box"},h("h2",{},"Alle privaten Gespräche"),h("p",{class:"muted"},"Tippe ein Gespräch an, um es zu lesen. Bei NPC-Gesprächen antwortest du als NPC, ein ● heißt: der Spieler wartet. Spieler-Gespräche kannst du nur lesen."),list,
-    h("details",{style:"margin-top:8px"},h("summary",{},"Neues Gespräch als NPC beginnen"),nw))];
+function chatList(){
+  const items=[{key:"public",label:"🌍 Alle"}];
+  if(W.gm==uid)items.push(...gmConvs().map(c=>({key:c.key,label:"🔒 "+c.title})));
+  else items.push(...contacts().map(c=>({key:c.id,label:"🔒 "+c.name})));
+  return items;
+}
+function chatMsgs(key){
+  if(key=="public")return msgs.filter(m=>m.public);
+  if(W.gm==uid){const q=key.split("|"),ids=q[0]=="pp"?[q[1],q[2]]:[q[0],q[1]];return msgs.filter(m=>!m.public&&m.parties.includes(ids[0])&&m.parties.includes(ids[1]))}
+  return msgs.filter(m=>!m.public&&m.parties.includes(key));
+}
+function unread(key){
+  if(W.gm==uid&&key!="public")return waiting().includes(key)?1:0;
+  const t=seen[uid+":"+key]||0;
+  return chatMsgs(key).filter(m=>m.ts>t&&m.fromId!=uid).length;
+}
+function totalUnread(){
+  if(!W||!uid)return 0;
+  const cur=tab=="chat"?(chat||"public"):null;
+  return chatList().filter(c=>c.key!=cur).reduce((n,c)=>n+unread(c.key),0);
 }
 function chatView(){
-  const me=W.players[uid];
-  if(W.gm!=uid&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
-  const out=thread(uid,"public",W.gm==uid?"Spielleiter":(me.country||me.name),"Alle","Chat mit allen Spielern",{pub:true,noBack:true});
-  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
-}
-function dipView(){
-  const out=dipInner();
-  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Nachrichten gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob der Block für worlds/messages veröffentlicht ist.")),...out]:out;
-}
-function dipInner(){
   const gm=W.gm==uid,me=W.players[uid];
-  if(chat=="public")return thread(uid,"public",gm?"Spielleiter":(me.country||me.name),"Alle","Öffentlicher Chat",{pub:true});
-  if(chat){
-    if(gm){
-      const q=chat.split("|"),nm=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return n.name;const p=W.players[id];return p?(p.country||p.name):"?"};
-      if(q[0]=="pp")return thread(q[1],q[2],nm(q[1]),nm(q[2]),nm(q[1])+" ↔ "+nm(q[2]),{ro:true});
-      return thread(q[0],q[1],nm(q[0]),nm(q[1]),nm(q[0])+" ↔ "+nm(q[1]));
-    }
-    const c=contacts().find(x=>x.id==chat);
-    return thread(uid,chat,me.country||me.name,c?c.name:"?",c?c.name:"Nachrichten");
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const cur=chat||"public",bar=h("div",{class:"row",style:"gap:8px"});
+  reg(()=>bar.replaceChildren(...chatList().map(c=>{
+    const u=c.key==cur?0:unread(c.key);
+    return h("button",{class:"tab"+(c.key==cur?" on":""),type:"button","aria-pressed":String(c.key==cur),onclick:()=>{chat=c.key;draft.msg="";render()}},c.label+(u?" ●"+(u>1?" "+u:""):""));
+  })));
+  let t;
+  if(cur=="public")t=thread(uid,"public",gm?"Spielleiter":(me.country||me.name),"Alle","🌍 Chat mit allen Spielern",{pub:true,noBack:true,key:"public"});
+  else if(gm){
+    const q=cur.split("|");
+    t=q[0]=="pp"?thread(q[1],q[2],nmOf(q[1]),nmOf(q[2]),"🔒 "+nmOf(q[1])+" ↔ "+nmOf(q[2]),{ro:true,noBack:true,key:cur})
+      :thread(q[0],q[1],nmOf(q[0]),nmOf(q[1]),"🔒 "+nmOf(q[0])+" (NPC) ↔ "+nmOf(q[1]),{noBack:true,key:cur});
+  }else{
+    const c=contacts().find(x=>x.id==cur);
+    t=thread(uid,cur,me.country||me.name,c?c.name:"?","🔒 Privat mit "+(c?c.name:"?"),{noBack:true,key:cur});
   }
-  return gm?dipGM():dipPlayer();
+  const out=[h("div",{class:"box"},h("p",{class:"muted"},gm?"Wähle einen Chat. Bei NPC-Chats antwortest du als NPC, ● heißt: der Spieler wartet. Gespräche zwischen Spielern kannst du nur lesen.":"Wähle, wo du schreibst: an alle Spieler oder privat an ein Land."),bar),...t];
+  if(gm){
+    const nw=h("div",{style:"display:grid;gap:8px;margin-top:10px"});
+    reg(()=>{
+      const btns=[];
+      for(const n of W.npcs)for(const[id,p]of Object.entries(W.players))if(p.country)btns.push(h("button",{class:"btn alt mini",type:"button",onclick:()=>{chat=n.id+"|"+id;draft.msg="";render()}},n.name+" ↔ "+p.country));
+      nw.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
+    });
+    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Neuen Chat als NPC beginnen"),nw)));
+  }
+  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
 }
 
 function newsView(){
