@@ -41,6 +41,7 @@ label{display:grid;gap:4px;font-weight:600}
 .news h3{font:600 20px "Bodoni Moda",Georgia,serif}
 .muted{opacity:.7}
 .msg{min-height:1.4em;color:var(--amber)}
+.msg:not(:empty){position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(740px,calc(100% - 24px));z-index:50;background:#2b2210;border:1px solid var(--amber);border-radius:10px;padding:10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
 summary{cursor:pointer;font-weight:600}
 details p,details ol{margin-top:10px}
@@ -183,6 +184,7 @@ const BON={
 const $=s=>document.querySelector(s);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
 const say=t=>$("#msg").textContent=t||"";
+$("#msg").onclick=()=>say("");
 
 let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
 const ref=()=>doc(db,"worlds","main");
@@ -219,7 +221,7 @@ function render(){
   const tabs=gm?[["eval","Auswertung"],["dip",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["dip",dl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
-  const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat].join();
+  const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
   if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
   ups.forEach(f=>f());
 }
@@ -287,12 +289,12 @@ function countryList(){
 }
 const landView=()=>[countryList()];
 
-let msgs=[],unsubM=null,chat=null;
+let msgs=[],unsubM=null,chat=null,msgErr="";
 const mcol=()=>collection(db,"worlds","main","messages");
 function watchMsgs(){
-  unsubM&&unsubM();
+  unsubM&&unsubM();msgErr="";
   const q=W.gm==uid?mcol():query(mcol(),where("parties","array-contains",uid));
-  unsubM=onSnapshot(q,sn=>{msgs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);render()},e=>say("Nachrichten: "+e.message));
+  unsubM=onSnapshot(q,sn=>{msgErr="";msgs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);render()},e=>{msgErr=e.code=="permission-denied"?"Keine Berechtigung, Nachrichten zu lesen (permission-denied).":e.message;render()});
 }
 function waiting(){
   const npcIds=new Set(W.npcs.map(n=>n.id)),last={};
@@ -306,15 +308,19 @@ const contacts=()=>[
 function thread(a,b,fromName,toName,title){
   const log=h("div",{class:"log",role:"log"}),ta=h("textarea",{style:"min-height:90px",placeholder:"Deine Nachricht ...",oninput:()=>{draft.msg=ta.value}});
   ta.value=draft.msg||"";
-  const send=h("button",{class:"btn",type:"button",onclick:()=>{
+  const doSend=async()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
-    run(async()=>{await addDoc(mcol(),{fromId:a,fromName,toName,parties:[a,b],text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
-  }},"Senden");
+    send.disabled=true;
+    await run(async()=>{await addDoc(mcol(),{fromId:a,fromName,toName,parties:[a,b],text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+    send.disabled=false;ta.focus();
+  };
+  const send=h("button",{class:"btn",type:"button",onclick:doSend},"Senden");
+  ta.onkeydown=e=>{if(e.key=="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();doSend()}};
   const back=h("button",{class:"btn alt",type:"button",onclick:()=>{chat=null;draft.msg="";render()}},"← Zurück");
   reg(()=>{
-    const th=msgs.filter(m=>m.parties.includes(a)&&m.parties.includes(b));
+    const th=msgs.filter(m=>m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
     log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},"Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
-    log.scrollTop=log.scrollHeight;
+    if(stick)log.scrollTop=log.scrollHeight;
   });
   return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),back),log,ta,h("div",{class:"row"},send))];
 }
@@ -339,6 +345,10 @@ function dipGM(){
     h("div",{class:"box"},h("h2",{},"Nachrichten der Spieler untereinander"),plog)];
 }
 function dipView(){
+  const out=dipInner();
+  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Nachrichten gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob der Block für worlds/messages veröffentlicht ist.")),...out]:out;
+}
+function dipInner(){
   const gm=W.gm==uid;
   if(chat){
     if(gm){
