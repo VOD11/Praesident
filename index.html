@@ -217,8 +217,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const dl="Diplomatie"+(gm&&waiting().length?" ("+waiting().length+")":"");
-  const tabs=gm?[["eval","Auswertung"],["dip",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["dip",dl],["news","Weltnews"],["land","Länder"]];
+  const dl="Private Chats"+(gm&&waiting().length?" ("+waiting().length+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat","💬 Chat"],["dip",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat","💬 Chat"],["dip",dl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -228,6 +228,7 @@ function render(){
 
 function build(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  if(tab=="chat")return chatView();
   if(tab=="dip")return dipView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
@@ -330,15 +331,15 @@ function thread(a,b,fromName,toName,title,o={}){
     log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
     if(stick)log.scrollTop=log.scrollHeight;
   });
-  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),back),log,...(o.ro?[h("p",{class:"muted"},"Nur lesen: Dieses Gespräch führen die Spieler untereinander.")]:[ta,h("div",{class:"row"},send)]))];
+  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),...(o.noBack?[]:[back])),log,...(o.ro?[h("p",{class:"muted"},"Nur lesen: Dieses Gespräch führen die Spieler untereinander.")]:[ta,h("div",{class:"row"},send)]))];
 }
 function dipPlayer(){
   const list=h("div",{style:"display:grid;gap:8px"});
   reg(()=>{
     const row=(id,label,arr)=>{const l=arr[arr.length-1];return h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=id;draft.msg="";render()}},label+" ("+arr.length+")"+(l?" · "+fmtT(l.ts):""))};
-    list.replaceChildren(row("public","💬 Öffentlicher Chat (alle Spieler)",msgs.filter(m=>m.public)),...contacts().map(c=>row(c.id,"🔒 "+c.name+" · "+c.sub,msgs.filter(m=>!m.public&&m.parties.includes(c.id)))));
+    list.replaceChildren(...contacts().map(c=>row(c.id,"🔒 "+c.name+" · "+c.sub,msgs.filter(m=>!m.public&&m.parties.includes(c.id)))));
   });
-  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Im öffentlichen Chat lesen alle mit. In privaten Chats schreibst du einzelnen Ländern. NPC-Länder antworten über den Spielleiter."),list)];
+  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Hier schreibst du einzelnen Ländern privat. Den Chat mit allen Spielern findest du im Reiter Chat. NPC-Länder antworten über den Spielleiter."),list)];
 }
 function dipGM(){
   const list=h("div",{style:"display:grid;gap:8px"}),nw=h("div",{style:"display:grid;gap:8px;margin-top:10px"});
@@ -354,15 +355,21 @@ function dipGM(){
       c.n++;c.last=m;
     }
     const pub=msgs.filter(m=>m.public);
-    const rows=[{key:"public",title:"💬 Öffentlicher Chat",n:pub.length,last:pub[pub.length-1]},...Object.values(convs).sort((x,y)=>y.last.ts-x.last.ts)];
-    list.replaceChildren(...rows.map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.key;draft.msg="";render()}},
-      (wait.has(c.key)?"● ":"")+c.title+" ("+c.n+")"+(c.last?" · "+fmtT(c.last.ts)+" · "+c.last.fromName+": "+c.last.text.slice(0,40):""))));
+    const rows=Object.values(convs).sort((x,y)=>y.last.ts-x.last.ts);
+    list.replaceChildren(...(rows.length?rows.map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.key;draft.msg="";render()}},
+      (wait.has(c.key)?"● ":"")+c.title+" ("+c.n+")"+(c.last?" · "+fmtT(c.last.ts)+" · "+c.last.fromName+": "+c.last.text.slice(0,40):""))):[h("p",{class:"muted"},"Noch keine privaten Gespräche.")]));
     const pls=Object.entries(W.players).filter(([,p])=>p.country),btns=[];
     for(const n of W.npcs)for(const[id,p]of pls)btns.push(h("button",{class:"btn alt mini",type:"button",onclick:()=>{chat=n.id+"|"+id;draft.msg="";render()}},n.name+" ↔ "+p.country));
     nw.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
   });
-  return[h("div",{class:"box"},h("h2",{},"Alle Gespräche"),h("p",{class:"muted"},"Tippe ein Gespräch an, um es zu lesen. Bei NPC-Gesprächen antwortest du als NPC, ein ● heißt: der Spieler wartet. Spieler-Gespräche kannst du nur lesen."),list,
+  return[h("div",{class:"box"},h("h2",{},"Alle privaten Gespräche"),h("p",{class:"muted"},"Tippe ein Gespräch an, um es zu lesen. Bei NPC-Gesprächen antwortest du als NPC, ein ● heißt: der Spieler wartet. Spieler-Gespräche kannst du nur lesen."),list,
     h("details",{style:"margin-top:8px"},h("summary",{},"Neues Gespräch als NPC beginnen"),nw))];
+}
+function chatView(){
+  const me=W.players[uid];
+  if(W.gm!=uid&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const out=thread(uid,"public",W.gm==uid?"Spielleiter":(me.country||me.name),"Alle","Chat mit allen Spielern",{pub:true,noBack:true});
+  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
 }
 function dipView(){
   const out=dipInner();
