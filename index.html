@@ -319,7 +319,7 @@ function thread(a,b,fromName,toName,title,o={}){
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
     send.disabled=true;
     const d=o.pub?{public:true,parties:["public"]}:{public:false,parties:[a,b]};
-    await run(async()=>{await addDoc(mcol(),{...d,fromId:a,fromName,toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+    await run(async()=>{await addDoc(mcol(),{...d,fromId:a,fromName,fromUser:(profile&&profile.name)||"",toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
     send.disabled=false;ta.focus();
   };
   const send=h("button",{class:"btn",type:"button",onclick:doSend},"Senden");
@@ -327,7 +327,7 @@ function thread(a,b,fromName,toName,title,o={}){
   const back=h("button",{class:"btn alt",type:"button",onclick:()=>{chat=null;draft.msg="";render()}},"← Zurück");
   reg(()=>{
     const th=o.pub?msgs.filter(m=>m.public):msgs.filter(m=>!m.public&&m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
+    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName+(o.pub&&m.fromUser&&m.fromUser!=m.fromName?" · "+m.fromUser:"")),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
     if(stick)log.scrollTop=log.scrollHeight;
     if(o.key&&th.length){const tt=th[th.length-1].ts,k=uid+":"+o.key;if((seen[k]||0)<tt){seen[k]=tt;saveSeen()}}
   });
