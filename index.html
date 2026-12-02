@@ -45,6 +45,12 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 summary{cursor:pointer;font-weight:600}
 details p,details ol{margin-top:10px}
 ol{padding-left:22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.stat span{font-size:14px;opacity:.8}
+.stat b{font:600 24px "Bodoni Moda",Georgia,serif}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mini{padding:6px 12px}
 </style>
 </head>
 <body>
@@ -76,7 +82,7 @@ ol{padding-left:22px}
     <div class="box">
       <h2>Zur Weltbühne</h2>
       <p id="hello"></p>
-      <p id="nowld">Die Welt wurde noch nicht gestartet. Sobald der Admin sie startet, geht es für alle automatisch los.</p>
+      <p id="nowld">Zurzeit läuft keine Welt. Sobald der Admin eine startet, geht es für alle automatisch los.</p>
       <div id="createrow" style="display:grid;gap:10px" hidden>
         <label>Season<input id="cseason" type="number" min="1" value="1"></label>
         <div class="row"><button class="btn" id="create">Welt erstellen</button></div>
@@ -118,7 +124,7 @@ ol{padding-left:22px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyBXQLR65HjCwBcz6Os8Ri01qVIondrLbLQ",
@@ -139,6 +145,23 @@ const SK=[
 ];
 const skName=k=>{const s=SK.find(x=>x.k==k);return s?s.i+" "+s.n:"keine Fähigkeit"};
 
+const STAT=[
+ {k:"money",i:"💰",n:"Staatskasse",u:"Mio."},
+ {k:"income",i:"📈",n:"Einnahmen pro Runde",u:"Mio."},
+ {k:"military",i:"⚔️",n:"Militär"},
+ {k:"research",i:"🔬",n:"Forschung"},
+ {k:"influence",i:"🤝",n:"Einfluss"},
+ {k:"intel",i:"🕵️",n:"Geheimdienst"},
+ {k:"stability",i:"🏛️",n:"Stabilität",u:"%"}
+];
+const BASE={money:100,income:20,military:10,research:5,influence:10,intel:5,stability:70};
+const BON={
+ mil:"Fähigkeit Militär: Militärische Produktion wird 25 % günstiger (wirkt, sobald es Produktion gibt).",
+ wir:"Fähigkeit Wirtschaft: Deine Einnahmen sind jede Runde 25 % höher.",
+ tec:"Fähigkeit Technologie: Du sammelst pro Runde 3 statt 2 Forschungspunkte.",
+ dip:"Fähigkeit Diplomatie: Dein Einfluss wächst pro Runde um 2 statt 1.",
+ geh:"Fähigkeit Geheimdienst: Geheimdienstaktionen sind effektiver (wirkt, sobald es Aktionen gibt)."
+};
 const $=s=>document.querySelector(s);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
 const say=t=>$("#msg").textContent=t||"";
@@ -154,6 +177,8 @@ function listen(){
   unsub&&unsub();viewKey="";tab=null;
   unsub=onSnapshot(ref(),s=>{
     W=s.exists()?s.data():null;
+    if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
+    ensureStats();
     if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&profile){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
@@ -186,6 +211,47 @@ function build(){
   if(gm)return lobby?gmLobby():evalView();
   if(!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet. Tritt mit dem Code erneut bei.")];
   return lobby||!me.country?setupView():mineView();
+}
+
+const skillOf=id=>(W.players[id]&&W.players[id].skill)||((W.npcs.find(n=>n.id==id)||{}).skill);
+let ensuring=false;
+function ensureStats(){
+  if(!W||W.gm!=uid||ensuring)return;
+  const have=W.stats||{},u={};
+  for(const[id,p]of Object.entries(W.players))if(p.country&&!have[id])u["stats."+id]={...BASE};
+  for(const n of W.npcs)if(!have[n.id])u["stats."+n.id]={...BASE};
+  if(Object.keys(u).length){ensuring=true;updateDoc(ref(),u).catch(e=>say(e.message)).finally(()=>ensuring=false)}
+}
+function statGrid(id){
+  const g=h("div",{class:"stats"});
+  reg(()=>{
+    const st=(W.stats||{})[id];
+    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("span",{},x.i+" "+x.n),h("b",{},st[x.k]+(x.u?" "+x.u:"")))):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
+  });
+  return g;
+}
+const adj=(id,k,d)=>{
+  const v=((W.stats||{})[id]||{})[k]||0,n=k=="stability"?Math.min(100,Math.max(0,v+d)):Math.max(0,v+d);
+  run(()=>updateDoc(ref(),{["stats."+id+"."+k]:n}));
+};
+const openIds=new Set();
+function statsEditor(){
+  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen, Forschungs- und Einfluss-Punkte. Hier korrigierst du Werte nach deiner Auswertung.")),list=h("div",{style:"display:grid;gap:10px"});
+  box.append(list);
+  reg(()=>{
+    const all=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),...W.npcs.map(n=>({id:n.id,name:n.name+" (NPC)",sub:skName(n.skill)}))];
+    list.replaceChildren(...(all.length?all.map(c=>{
+      const st=(W.stats||{})[c.id],d=h("details",{});
+      if(openIds.has(c.id))d.open=true;
+      d.ontoggle=()=>{d.open?openIds.add(c.id):openIds.delete(c.id)};
+      d.append(h("summary",{},c.name+" · "+c.sub));
+      if(!st){d.append(h("p",{class:"muted"},"Werte werden angelegt ..."));return d}
+      for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+st[x.k]),
+        h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(c.id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
+      return d;
+    }):[h("p",{class:"muted"},"Noch keine Länder.")]));
+  });
+  return box;
 }
 
 function countryList(){
@@ -233,7 +299,16 @@ function mineView(){
   const save=h("button",{class:"btn",type:"button",onclick:()=>run(async()=>{await updateDoc(ref(),{["actions."+uid]:ta.value.trim()});draft.act=ta.value})},"Aktionen einreichen");
   reg(()=>{const a=W.actions[uid];st.textContent=a?"Eingereicht für Runde "+W.round+". Du kannst sie bis zur Auswertung noch ändern.":"Für diese Runde hast du noch nichts eingereicht."});
   return[h("div",{class:"box"},h("h2",{},me.country),h("p",{},"Präsident "+me.name+" · "+skName(me.skill)),sk?h("p",{class:"muted"},sk.d):null),
+    h("div",{class:"box"},h("h2",{},"Deine Werte"),statGrid(uid),h("p",{class:"muted"},BON[me.skill]||"")),
     h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),ta,h("div",{class:"row"},save),st)];
+}
+
+function dangerBox(){
+  return h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Spiel abbrechen"),
+    h("p",{class:"muted"},"Beendet die Welt für alle. Länder, Werte und Weltnews werden gelöscht. Danach kannst du eine neue Welt starten."),
+    h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
+      if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(()=>deleteDoc(ref()));
+    }},"Spiel jetzt abbrechen")));
 }
 
 function seasonBox(){
@@ -253,7 +328,7 @@ function gmLobby(){
   const info=h("p",{class:"muted"});
   reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Noch keine Spieler in der Welt."});
   return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihre Fähigkeit. Starte das Spiel, wenn alle bereit sind."),
-    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),seasonBox(),countryList()];
+    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),seasonBox(),countryList(),dangerBox()];
 }
 
 function evalView(){
@@ -267,16 +342,23 @@ function evalView(){
   ta.value=draft.news;
   const fin=h("button",{class:"btn",type:"button",onclick:()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
-    run(async()=>{await updateDoc(ref(),{news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}});draft.news="";ta.value=""});
+    const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
+    for(const[id,st]of Object.entries(W.stats||{})){
+      const sk=skillOf(id);
+      u["stats."+id+".money"]=st.money+Math.round(st.income*(sk=="wir"?1.25:1));
+      u["stats."+id+".research"]=st.research+(sk=="tec"?3:2);
+      u["stats."+id+".influence"]=st.influence+(sk=="dip"?2:1);
+    }
+    run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
   return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
-    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein."),ta,fin),seasonBox(),countryList()];
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder automatisch ihre Rundenerträge."),ta,fin),statsEditor(),seasonBox(),countryList(),dangerBox()];
 }
 
 $("#create").onclick=()=>{
   if(!ok()||profile.role!="admin")return say("Nur der Admin kann die Welt erstellen.");
   const sn=parseInt($("#cseason").value)||1;
-  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[]}));
+  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{}}));
 };
 
 let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
