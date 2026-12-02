@@ -199,7 +199,7 @@ function listen(){
     W=s.exists()?s.data():null;
     if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
     ensureStats();
-    if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;msgs=[]}
+    if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[]}
     if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
@@ -207,7 +207,7 @@ function listen(){
     render();
   },e=>say("Verbindungsproblem: "+e.message));
 }
-function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;msgs=[];chat=null;W=null;viewKey="";render()}
+function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;W=null;viewKey="";render()}
 
 function render(){
   show();
@@ -289,12 +289,19 @@ function countryList(){
 }
 const landView=()=>[countryList()];
 
-let msgs=[],unsubM=null,chat=null,msgErr="";
+let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
+const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const mcol=()=>collection(db,"worlds","main","messages");
 function watchMsgs(){
-  unsubM&&unsubM();msgErr="";
-  const q=W.gm==uid?mcol():query(mcol(),where("parties","array-contains",uid));
-  unsubM=onSnapshot(q,sn=>{msgErr="";msgs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);render()},e=>{msgErr=e.code=="permission-denied"?"Keine Berechtigung, Nachrichten zu lesen (permission-denied).":e.message;render()});
+  unsubM&&unsubM();unsubM2&&unsubM2();unsubM2=null;msgErr="";
+  const upd=()=>{msgs=[...mA,...mB].sort((a,b)=>a.ts-b.ts);render()};
+  const er=e=>{msgErr=e.code=="permission-denied"?"Keine Berechtigung, Nachrichten zu lesen (permission-denied).":e.message;render()};
+  const get=sn=>sn.docs.map(d=>({id:d.id,...d.data()}));
+  if(W.gm==uid){unsubM=onSnapshot(mcol(),sn=>{msgErr="";mA=get(sn);mB=[];upd()},er)}
+  else{
+    unsubM=onSnapshot(query(mcol(),where("parties","array-contains",uid)),sn=>{msgErr="";mA=get(sn);upd()},er);
+    unsubM2=onSnapshot(query(mcol(),where("public","==",true)),sn=>{msgErr="";mB=get(sn);upd()},er);
+  }
 }
 function waiting(){
   const npcIds=new Set(W.npcs.map(n=>n.id)),last={};
@@ -305,57 +312,72 @@ const contacts=()=>[
   ...Object.entries(W.players).filter(([id,p])=>id!=uid&&p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),
   ...W.npcs.map(n=>({id:n.id,name:n.name,sub:"NPC · "+skName(n.skill)}))
 ];
-function thread(a,b,fromName,toName,title){
+function thread(a,b,fromName,toName,title,o={}){
   const log=h("div",{class:"log",role:"log"}),ta=h("textarea",{style:"min-height:90px",placeholder:"Deine Nachricht ...",oninput:()=>{draft.msg=ta.value}});
   ta.value=draft.msg||"";
   const doSend=async()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
     send.disabled=true;
-    await run(async()=>{await addDoc(mcol(),{fromId:a,fromName,toName,parties:[a,b],text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+    const d=o.pub?{public:true,parties:["public"]}:{public:false,parties:[a,b]};
+    await run(async()=>{await addDoc(mcol(),{...d,fromId:a,fromName,toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
     send.disabled=false;ta.focus();
   };
   const send=h("button",{class:"btn",type:"button",onclick:doSend},"Senden");
   ta.onkeydown=e=>{if(e.key=="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();doSend()}};
   const back=h("button",{class:"btn alt",type:"button",onclick:()=>{chat=null;draft.msg="";render()}},"← Zurück");
   reg(()=>{
-    const th=msgs.filter(m=>m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
-    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},"Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
+    const th=o.pub?msgs.filter(m=>m.public):msgs.filter(m=>!m.public&&m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
     if(stick)log.scrollTop=log.scrollHeight;
   });
-  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),back),log,ta,h("div",{class:"row"},send))];
+  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),back),log,...(o.ro?[h("p",{class:"muted"},"Nur lesen: Dieses Gespräch führen die Spieler untereinander.")]:[ta,h("div",{class:"row"},send)]))];
 }
 function dipPlayer(){
   const list=h("div",{style:"display:grid;gap:8px"});
-  reg(()=>list.replaceChildren(...(contacts().length?contacts().map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.id;draft.msg="";render()}},c.name+" · "+c.sub+" ("+msgs.filter(m=>m.parties.includes(c.id)).length+")")):[h("p",{class:"muted"},"Noch keine anderen Länder.")])));
-  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Schreibe anderen Ländern, verhandle und schlage Vereinbarungen vor. NPC-Länder antworten über den Spielleiter."),list)];
+  reg(()=>{
+    const row=(id,label,arr)=>{const l=arr[arr.length-1];return h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=id;draft.msg="";render()}},label+" ("+arr.length+")"+(l?" · "+fmtT(l.ts):""))};
+    list.replaceChildren(row("public","💬 Öffentlicher Chat (alle Spieler)",msgs.filter(m=>m.public)),...contacts().map(c=>row(c.id,"🔒 "+c.name+" · "+c.sub,msgs.filter(m=>!m.public&&m.parties.includes(c.id)))));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Im öffentlichen Chat lesen alle mit. In privaten Chats schreibst du einzelnen Ländern. NPC-Länder antworten über den Spielleiter."),list)];
 }
 function dipGM(){
-  const list=h("div",{style:"display:grid;gap:8px"}),plog=h("div",{class:"log"});
+  const list=h("div",{style:"display:grid;gap:8px"}),nw=h("div",{style:"display:grid;gap:8px;margin-top:10px"});
   reg(()=>{
-    const wait=new Set(waiting()),pls=Object.entries(W.players).filter(([,p])=>p.country),btns=[];
-    for(const n of W.npcs)for(const[id,p]of pls){
-      const k=n.id+"|"+id,cnt=msgs.filter(m=>m.parties.includes(n.id)&&m.parties.includes(id)).length;
-      btns.push(h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=k;draft.msg="";render()}},(wait.has(k)?"● ":"")+n.name+" ↔ "+p.country+" ("+cnt+")"));
+    const wait=new Set(waiting()),npcIds=new Set(W.npcs.map(n=>n.id));
+    const nm=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return n.name+" (NPC)";const p=W.players[id];return p?(p.country||p.name):"?"};
+    const convs={};
+    for(const m of msgs){
+      if(m.public)continue;
+      const npc=m.parties.find(i=>npcIds.has(i)),oth=m.parties.find(i=>i!=npc);
+      const key=npc?npc+"|"+oth:"pp|"+[...m.parties].sort().join("|");
+      const c=convs[key]||(convs[key]={key,title:npc?nm(npc)+" ↔ "+nm(oth):nm(m.parties[0])+" ↔ "+nm(m.parties[1]),n:0,last:null});
+      c.n++;c.last=m;
     }
-    list.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
-    const npcIds=new Set(W.npcs.map(n=>n.id)),pm=msgs.filter(m=>!m.parties.some(x=>npcIds.has(x)));
-    plog.replaceChildren(...(pm.length?pm.map(m=>h("div",{class:"msg2"},h("b",{},m.fromName+" → "+(m.toName||"?")),h("p",{},m.text))):[h("p",{class:"muted"},"Noch nichts.")]));
+    const pub=msgs.filter(m=>m.public);
+    const rows=[{key:"public",title:"💬 Öffentlicher Chat",n:pub.length,last:pub[pub.length-1]},...Object.values(convs).sort((x,y)=>y.last.ts-x.last.ts)];
+    list.replaceChildren(...rows.map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.key;draft.msg="";render()}},
+      (wait.has(c.key)?"● ":"")+c.title+" ("+c.n+")"+(c.last?" · "+fmtT(c.last.ts)+" · "+c.last.fromName+": "+c.last.text.slice(0,40):""))));
+    const pls=Object.entries(W.players).filter(([,p])=>p.country),btns=[];
+    for(const n of W.npcs)for(const[id,p]of pls)btns.push(h("button",{class:"btn alt mini",type:"button",onclick:()=>{chat=n.id+"|"+id;draft.msg="";render()}},n.name+" ↔ "+p.country));
+    nw.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
   });
-  return[h("div",{class:"box"},h("h2",{},"NPC-Postfach"),h("p",{class:"muted"},"Antworte als NPC-Land. Ein ● bedeutet: der Spieler wartet auf Antwort."),list),
-    h("div",{class:"box"},h("h2",{},"Nachrichten der Spieler untereinander"),plog)];
+  return[h("div",{class:"box"},h("h2",{},"Alle Gespräche"),h("p",{class:"muted"},"Tippe ein Gespräch an, um es zu lesen. Bei NPC-Gesprächen antwortest du als NPC, ein ● heißt: der Spieler wartet. Spieler-Gespräche kannst du nur lesen."),list,
+    h("details",{style:"margin-top:8px"},h("summary",{},"Neues Gespräch als NPC beginnen"),nw))];
 }
 function dipView(){
   const out=dipInner();
   return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Nachrichten gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob der Block für worlds/messages veröffentlicht ist.")),...out]:out;
 }
 function dipInner(){
-  const gm=W.gm==uid;
+  const gm=W.gm==uid,me=W.players[uid];
+  if(chat=="public")return thread(uid,"public",gm?"Spielleiter":(me.country||me.name),"Alle","Öffentlicher Chat",{pub:true});
   if(chat){
     if(gm){
-      const[n,p]=chat.split("|"),npc=W.npcs.find(x=>x.id==n),pl=W.players[p],pn=(pl&&pl.country)||"Spieler";
-      return thread(n,p,npc?npc.name:"NPC",pn,(npc?npc.name:"NPC")+" ↔ "+pn);
+      const q=chat.split("|"),nm=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return n.name;const p=W.players[id];return p?(p.country||p.name):"?"};
+      if(q[0]=="pp")return thread(q[1],q[2],nm(q[1]),nm(q[2]),nm(q[1])+" ↔ "+nm(q[2]),{ro:true});
+      return thread(q[0],q[1],nm(q[0]),nm(q[1]),nm(q[0])+" ↔ "+nm(q[1]));
     }
-    const c=contacts().find(x=>x.id==chat),me=W.players[uid];
+    const c=contacts().find(x=>x.id==chat);
     return thread(uid,chat,me.country||me.name,c?c.name:"?",c?c.name:"Nachrichten");
   }
   return gm?dipGM():dipPlayer();
@@ -557,7 +579,7 @@ function adminWatch(){
 }
 
 onAuthStateChanged(auth,u=>{
-  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;msgs=[];chat=null;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
   unsubU=onSnapshot(doc(db,"users",uid),s=>{
