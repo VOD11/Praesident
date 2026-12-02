@@ -76,7 +76,7 @@ ol{padding-left:22px}
     <div class="row"><button class="btn" id="ssave" type="button">Name speichern</button><button class="btn alt" id="sback" type="button">Zurück</button></div>
   </section>
 
-  <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p></section>
+  <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p><div class="row"><button class="btn" id="fix" type="button" hidden>Account jetzt anlegen</button></div></section>
 
   <section id="home" class="grid" hidden style="display:grid;gap:18px">
     <div class="box">
@@ -389,6 +389,7 @@ function show(){
   $("#createrow").hidden=!a||profile.role!="admin";
   $("#nowld").hidden=!a||profile.role=="admin";
   $("#userbar").hidden=!uid;
+  $("#fix").hidden=!(uid&&!profile);
   $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
   if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
   if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="removed"?"Dein Account wurde vom Admin entfernt.":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
@@ -425,6 +426,17 @@ $("#mk").onclick=async()=>{
     await signOut(a2);
     for(const x of["#mkname","#mkuser","#mkpw"])$(x).value="";
     say("Account erstellt: Benutzername "+un+". Gib ihm das Passwort weiter.");
+  }catch(e){say(AE[e.code]||e.message)}
+};
+$("#fix").onclick=async()=>{
+  try{
+    const name=(prompt("Wie soll dein Anzeigename heißen?")||"").trim();
+    if(!name)return;
+    const email=auth.currentUser.email||"",b=writeBatch(db);
+    const first=!(await getDoc(doc(db,"config","admin"))).exists();
+    if(first){b.set(doc(db,"config","admin"),{uid});b.set(doc(db,"users",uid),{name,email,role:"admin",status:"approved"})}
+    else b.set(doc(db,"users",uid),{name,email,role:"player",status:"pending"});
+    await b.commit();say("Account angelegt.");
   }catch(e){say(AE[e.code]||e.message)}
 };
 $("#logout").onclick=()=>{inSet=false;leave();signOut(auth)};
