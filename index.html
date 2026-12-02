@@ -51,6 +51,10 @@ ol{padding-left:22px}
 .stat b{font:600 24px "Bodoni Moda",Georgia,serif}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mini{padding:6px 12px}
+.log{max-height:50vh;overflow:auto;display:grid;gap:8px;align-content:start}
+.msg2{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:92%}
+.msg2.me{justify-self:end;border-color:var(--amber)}
+.msg2 p{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -137,7 +141,7 @@ ol{padding-left:22px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,runTransaction,arrayUnion,collection,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,runTransaction,arrayUnion,collection,writeBatch,addDoc,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={
   apiKey:"AIzaSyBXQLR65HjCwBcz6Os8Ri01qVIondrLbLQ",
@@ -193,6 +197,7 @@ function listen(){
     W=s.exists()?s.data():null;
     if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
     ensureStats();
+    if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;msgs=[]}
     if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
@@ -200,7 +205,7 @@ function listen(){
     render();
   },e=>say("Verbindungsproblem: "+e.message));
 }
-function leave(){unsub&&unsub();unsub=null;W=null;viewKey="";render()}
+function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;msgs=[];chat=null;W=null;viewKey="";render()}
 
 function render(){
   show();
@@ -210,16 +215,18 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tabs=gm?[["eval","Auswertung"],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["news","Weltnews"],["land","Länder"]];
+  const dl="Diplomatie"+(gm&&waiting().length?" ("+waiting().length+")":"");
+  const tabs=gm?[["eval","Auswertung"],["dip",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["dip",dl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
-  $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;render()}},n)));
-  const key=[tab,W.status,W.round,gm,!!(me&&me.country)].join();
+  $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
+  const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat].join();
   if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
   ups.forEach(f=>f());
 }
 
 function build(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  if(tab=="dip")return dipView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -280,6 +287,70 @@ function countryList(){
 }
 const landView=()=>[countryList()];
 
+let msgs=[],unsubM=null,chat=null;
+const mcol=()=>collection(db,"worlds","main","messages");
+function watchMsgs(){
+  unsubM&&unsubM();
+  const q=W.gm==uid?mcol():query(mcol(),where("parties","array-contains",uid));
+  unsubM=onSnapshot(q,sn=>{msgs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);render()},e=>say("Nachrichten: "+e.message));
+}
+function waiting(){
+  const npcIds=new Set(W.npcs.map(n=>n.id)),last={};
+  for(const m of msgs){const npc=m.parties.find(x=>npcIds.has(x));if(!npc)continue;last[npc+"|"+m.parties.find(x=>x!=npc)]=m}
+  return Object.entries(last).filter(([k,m])=>!npcIds.has(m.fromId)).map(([k])=>k);
+}
+const contacts=()=>[
+  ...Object.entries(W.players).filter(([id,p])=>id!=uid&&p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),
+  ...W.npcs.map(n=>({id:n.id,name:n.name,sub:"NPC · "+skName(n.skill)}))
+];
+function thread(a,b,fromName,toName,title){
+  const log=h("div",{class:"log",role:"log"}),ta=h("textarea",{style:"min-height:90px",placeholder:"Deine Nachricht ...",oninput:()=>{draft.msg=ta.value}});
+  ta.value=draft.msg||"";
+  const send=h("button",{class:"btn",type:"button",onclick:()=>{
+    const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
+    run(async()=>{await addDoc(mcol(),{fromId:a,fromName,toName,parties:[a,b],text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+  }},"Senden");
+  const back=h("button",{class:"btn alt",type:"button",onclick:()=>{chat=null;draft.msg="";render()}},"← Zurück");
+  reg(()=>{
+    const th=msgs.filter(m=>m.parties.includes(a)&&m.parties.includes(b));
+    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName),h("p",{},m.text),h("small",{class:"muted"},"Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
+    log.scrollTop=log.scrollHeight;
+  });
+  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),back),log,ta,h("div",{class:"row"},send))];
+}
+function dipPlayer(){
+  const list=h("div",{style:"display:grid;gap:8px"});
+  reg(()=>list.replaceChildren(...(contacts().length?contacts().map(c=>h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=c.id;draft.msg="";render()}},c.name+" · "+c.sub+" ("+msgs.filter(m=>m.parties.includes(c.id)).length+")")):[h("p",{class:"muted"},"Noch keine anderen Länder.")])));
+  return[h("div",{class:"box"},h("h2",{},"Diplomatie"),h("p",{class:"muted"},"Schreibe anderen Ländern, verhandle und schlage Vereinbarungen vor. NPC-Länder antworten über den Spielleiter."),list)];
+}
+function dipGM(){
+  const list=h("div",{style:"display:grid;gap:8px"}),plog=h("div",{class:"log"});
+  reg(()=>{
+    const wait=new Set(waiting()),pls=Object.entries(W.players).filter(([,p])=>p.country),btns=[];
+    for(const n of W.npcs)for(const[id,p]of pls){
+      const k=n.id+"|"+id,cnt=msgs.filter(m=>m.parties.includes(n.id)&&m.parties.includes(id)).length;
+      btns.push(h("button",{class:"btn alt",type:"button",style:"text-align:left",onclick:()=>{chat=k;draft.msg="";render()}},(wait.has(k)?"● ":"")+n.name+" ↔ "+p.country+" ("+cnt+")"));
+    }
+    list.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
+    const npcIds=new Set(W.npcs.map(n=>n.id)),pm=msgs.filter(m=>!m.parties.some(x=>npcIds.has(x)));
+    plog.replaceChildren(...(pm.length?pm.map(m=>h("div",{class:"msg2"},h("b",{},m.fromName+" → "+(m.toName||"?")),h("p",{},m.text))):[h("p",{class:"muted"},"Noch nichts.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"NPC-Postfach"),h("p",{class:"muted"},"Antworte als NPC-Land. Ein ● bedeutet: der Spieler wartet auf Antwort."),list),
+    h("div",{class:"box"},h("h2",{},"Nachrichten der Spieler untereinander"),plog)];
+}
+function dipView(){
+  const gm=W.gm==uid;
+  if(chat){
+    if(gm){
+      const[n,p]=chat.split("|"),npc=W.npcs.find(x=>x.id==n),pl=W.players[p],pn=(pl&&pl.country)||"Spieler";
+      return thread(n,p,npc?npc.name:"NPC",pn,(npc?npc.name:"NPC")+" ↔ "+pn);
+    }
+    const c=contacts().find(x=>x.id==chat),me=W.players[uid];
+    return thread(uid,chat,me.country||me.name,c?c.name:"?",c?c.name:"Nachrichten");
+  }
+  return gm?dipGM():dipPlayer();
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -321,7 +392,11 @@ function dangerBox(){
   return h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Spiel abbrechen"),
     h("p",{class:"muted"},"Beendet die Welt für alle. Länder, Werte und Weltnews werden gelöscht. Danach kannst du eine neue Welt starten."),
     h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
-      if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(()=>deleteDoc(ref()));
+      if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(async()=>{
+        const sn=await getDocs(mcol());let b=writeBatch(db),n=0;
+        for(const d of sn.docs){b.delete(d.ref);if(++n%400==0){await b.commit();b=writeBatch(db)}}
+        await b.commit();await deleteDoc(ref());
+      });
     }},"Spiel jetzt abbrechen")));
 }
 
@@ -472,7 +547,7 @@ function adminWatch(){
 }
 
 onAuthStateChanged(auth,u=>{
-  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;msgs=[];chat=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
   unsubU=onSnapshot(doc(db,"users",uid),s=>{
