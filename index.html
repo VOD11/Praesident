@@ -217,8 +217,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -229,6 +229,7 @@ function render(){
 function build(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
   if(tab=="chat")return chatView();
+  if(tab=="deals")return dealsView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -287,21 +288,20 @@ function countryList(){
   });
   return box;
 }
-const landView=()=>[countryList()];
+const landView=()=>[countryList(),worldDeals()];
 
 let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
 const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const mcol=()=>collection(db,"worlds","main","messages");
+const pcol=()=>collection(db,"worlds","main","public");
 function watchMsgs(){
   unsubM&&unsubM();unsubM2&&unsubM2();unsubM2=null;msgErr="";
   const upd=()=>{msgs=[...mA,...mB].sort((a,b)=>a.ts-b.ts);render()};
-  const er=e=>{msgErr=e.code=="permission-denied"?"Keine Berechtigung, Nachrichten zu lesen (permission-denied).":e.message;render()};
-  const get=sn=>sn.docs.map(d=>({id:d.id,...d.data()}));
-  if(W.gm==uid){unsubM=onSnapshot(mcol(),sn=>{msgErr="";mA=get(sn);mB=[];upd()},er)}
-  else{
-    unsubM=onSnapshot(query(mcol(),where("parties","array-contains",uid)),sn=>{msgErr="";mA=get(sn);upd()},er);
-    unsubM2=onSnapshot(query(mcol(),where("public","==",true)),sn=>{msgErr="";mB=get(sn);upd()},er);
-  }
+  const er=w=>e=>{msgErr=w+": "+(e.code=="permission-denied"?"Keine Berechtigung (permission-denied).":e.message);render()};
+  const get=(sn,pub)=>sn.docs.map(d=>({id:d.id,...d.data(),...(pub?{public:true,parties:["public"]}:{})})).filter(m=>pub||!m.public);
+  const priv=W.gm==uid?mcol():query(mcol(),where("parties","array-contains",uid));
+  unsubM=onSnapshot(priv,sn=>{mA=get(sn,false);upd()},er("Private Chats"));
+  unsubM2=onSnapshot(pcol(),sn=>{mB=get(sn,true);upd()},er("Öffentlicher Chat"));
 }
 function waiting(){
   const npcIds=new Set(W.npcs.map(n=>n.id)),last={};
@@ -319,7 +319,7 @@ function thread(a,b,fromName,toName,title,o={}){
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
     send.disabled=true;
     const d=o.pub?{public:true,parties:["public"]}:{public:false,parties:[a,b]};
-    await run(async()=>{await addDoc(mcol(),{...d,fromId:a,fromName,fromUser:(profile&&profile.name)||"",toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+    await run(async()=>{await addDoc(o.pub?pcol():mcol(),{...d,fromId:a,fromName,fromUser:(profile&&profile.name)||"",toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
     send.disabled=false;ta.focus();
   };
   const send=h("button",{class:"btn",type:"button",onclick:doSend},"Senden");
@@ -399,6 +399,67 @@ function chatView(){
   return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
 }
 
+const DT=[{k:"alliance",i:"🤝",n:"Bündnis"},{k:"trade",i:"📦",n:"Handelsabkommen"},{k:"peace",i:"🕊️",n:"Nichtangriffspakt"},{k:"other",i:"📜",n:"Vertrag"}];
+const DS={pending:"offen",active:"aktiv",declined:"abgelehnt",ended:"beendet"};
+const dtName=k=>{const d=DT.find(x=>x.k==k);return d?d.i+" "+d.n:k};
+const dealsAll=()=>Object.values(W.deals||{}).sort((a,b)=>b.ts-a.ts);
+const npcSet=()=>new Set(W.npcs.map(n=>n.id));
+const setDeal=(id,st)=>run(()=>updateDoc(ref(),{["deals."+id+".status"]:st,["deals."+id+".decided"]:Date.now()}));
+const dbtn=(t,f,alt)=>h("button",{class:"btn mini"+(alt?" alt":""),type:"button",onclick:f},t);
+function openDeals(){
+  if(!W||!uid)return 0;
+  const gm=W.gm==uid,ns=npcSet();
+  return dealsAll().filter(d=>d.status=="pending"&&(gm?ns.has(d.to)&&!ns.has(d.from):d.to==uid)).length;
+}
+function dealItem(d,btns){
+  return h("div",{class:"item"},h("b",{},dtName(d.type)+" · "+d.fromName+" ↔ "+d.toName),d.text?h("p",{},d.text):null,
+    h("small",{class:"muted"},fmtT(d.ts)+" · Season "+d.season+" · Runde "+d.round+" · "+DS[d.status]),
+    btns.length?h("div",{class:"row",style:"margin-top:6px"},...btns):null);
+}
+function dealSection(title,pick,btnsFor,empty){
+  const box=h("div",{class:"box"},h("h2",{},title)),list=h("div",{style:"display:grid;gap:12px"});
+  box.append(list);
+  reg(()=>{const items=dealsAll().filter(pick);list.replaceChildren(...(items.length?items.map(d=>dealItem(d,btnsFor(d))):[h("p",{class:"muted"},empty)]))});
+  return box;
+}
+const worldDeals=()=>dealSection("Aktive Abkommen der Welt",d=>d.status=="active",()=>[],"Noch keine aktiven Abkommen.");
+function dealForm(froms,tos,title){
+  if(!froms.length||!tos.length)return h("div",{class:"box"},h("h2",{},title),h("p",{class:"muted"},"Es fehlen noch Länder, mit denen man ein Abkommen schließen kann."));
+  const sf=h("select",{},...froms.map(f=>h("option",{value:f.id},f.name))),st=h("select",{},...tos.map(f=>h("option",{value:f.id},f.name))),ty=h("select",{},...DT.map(d=>h("option",{value:d.k},d.i+" "+d.n)));
+  const ta=h("textarea",{style:"min-height:90px",placeholder:"Bedingungen, z. B. gemeinsame Verteidigung, Handel mit Rohstoffen ..."});
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    const f=froms.find(x=>x.id==sf.value),t=tos.find(x=>x.id==st.value);
+    if(!f||!t||f.id==t.id)return say("Wähle zwei verschiedene Länder.");
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    run(async()=>{await updateDoc(ref(),{["deals."+id]:{id,type:ty.value,from:f.id,to:t.id,fromName:f.name,toName:t.name,text:ta.value.trim(),status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});ta.value=""});
+  }},"Vorschlag senden");
+  return h("div",{class:"box"},h("h2",{},title),...(froms.length>1?[h("label",{},"Von",sf)]:[]),h("label",{},"An",st),h("label",{},"Art",ty),h("label",{},"Bedingungen",ta),h("div",{class:"row"},go));
+}
+function dealsView(){
+  const gm=W.gm==uid,me=W.players[uid],ns=npcSet();
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const end=d=>dbtn("Auflösen",()=>{if(confirm("Dieses Abkommen wirklich auflösen?"))setDeal(d.id,"ended")},1);
+  const yesNo=d=>[dbtn("Annehmen",()=>setDeal(d.id,"active")),dbtn("Ablehnen",()=>setDeal(d.id,"declined"),1)];
+  if(!gm){
+    const mine=d=>d.from==uid||d.to==uid;
+    return[
+      dealForm([{id:uid,name:me.country||me.name}],contacts().map(c=>({id:c.id,name:c.name})),"Neues Abkommen vorschlagen"),
+      dealSection("Anfragen an dich",d=>d.status=="pending"&&d.to==uid,yesNo,"Keine offenen Anfragen."),
+      dealSection("Deine offenen Vorschläge",d=>d.status=="pending"&&d.from==uid,d=>[dbtn("Zurückziehen",()=>setDeal(d.id,"ended"),1)],"Keine offenen Vorschläge. Anfragen an NPC-Länder entscheidet der Spielleiter."),
+      dealSection("Deine aktiven Abkommen",d=>d.status=="active"&&mine(d),d=>[end(d)],"Noch keine aktiven Abkommen."),
+      dealSection("Verlauf",d=>(d.status=="declined"||d.status=="ended")&&mine(d),()=>[],"Noch nichts.")
+    ];
+  }
+  const toNpc=d=>ns.has(d.to)&&!ns.has(d.from);
+  return[
+    dealForm(W.npcs.map(n=>({id:n.id,name:n.name})),Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country})),"Als NPC ein Abkommen vorschlagen"),
+    dealSection("Anfragen an NPC-Länder (du entscheidest)",d=>d.status=="pending"&&toNpc(d),yesNo,"Keine offenen Anfragen."),
+    dealSection("Weitere offene Vorschläge",d=>d.status=="pending"&&!toNpc(d),d=>[dbtn("Streichen",()=>setDeal(d.id,"ended"),1)],"Keine."),
+    dealSection("Aktive Abkommen",d=>d.status=="active",d=>[end(d)],"Noch keine aktiven Abkommen."),
+    dealSection("Verlauf",d=>d.status=="declined"||d.status=="ended",()=>[],"Noch nichts.")
+  ];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -441,7 +502,7 @@ function dangerBox(){
     h("p",{class:"muted"},"Beendet die Welt für alle. Länder, Werte und Weltnews werden gelöscht. Danach kannst du eine neue Welt starten."),
     h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
       if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(async()=>{
-        const sn=await getDocs(mcol());let b=writeBatch(db),n=0;
+        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs]};let b=writeBatch(db),n=0;
         for(const d of sn.docs){b.delete(d.ref);if(++n%400==0){await b.commit();b=writeBatch(db)}}
         await b.commit();await deleteDoc(ref());
       });
