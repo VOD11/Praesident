@@ -166,6 +166,7 @@ const skName=k=>{const s=SK.find(x=>x.k==k);return s?s.i+" "+s.n:"keine Fähigke
 
 const STAT=[
  {k:"money",i:"💰",n:"Staatskasse",u:"Mio."},
+ {k:"debt",i:"🏦",n:"Schulden",u:"Mio."},
  {k:"income",i:"📈",n:"Einnahmen pro Runde",u:"Mio."},
  {k:"military",i:"⚔️",n:"Militär"},
  {k:"research",i:"🔬",n:"Forschung"},
@@ -173,11 +174,11 @@ const STAT=[
  {k:"intel",i:"🕵️",n:"Geheimdienst"},
  {k:"stability",i:"🏛️",n:"Stabilität",u:"%"}
 ];
-const BASE={money:100,income:20,military:10,research:5,influence:10,intel:5,stability:70};
+const BASE={money:100,debt:0,income:20,military:10,research:5,influence:10,intel:5,stability:70};
 const BON={
- mil:"Fähigkeit Militär: Militärische Produktion wird 25 % günstiger (wirkt, sobald es Produktion gibt).",
+ mil:"Fähigkeit Militär: Militär-Investitionen kosten 25 % weniger.",
  wir:"Fähigkeit Wirtschaft: Deine Einnahmen sind jede Runde 25 % höher.",
- tec:"Fähigkeit Technologie: Du sammelst pro Runde 3 statt 2 Forschungspunkte.",
+ tec:"Fähigkeit Technologie: Du sammelst pro Runde 3 statt 2 Forschungspunkte, und Forschungs-Investitionen wirken 50 % stärker.",
  dip:"Fähigkeit Diplomatie: Dein Einfluss wächst pro Runde um 2 statt 1.",
  geh:"Fähigkeit Geheimdienst: Geheimdienstaktionen sind effektiver (wirkt, sobald es Aktionen gibt)."
 };
@@ -217,8 +218,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -230,6 +231,7 @@ function build(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
   if(tab=="chat")return chatView();
   if(tab=="deals")return dealsView();
+  if(tab=="bank")return bankView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -250,7 +252,7 @@ function statGrid(id){
   const g=h("div",{class:"stats"});
   reg(()=>{
     const st=(W.stats||{})[id];
-    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("span",{},x.i+" "+x.n),h("b",{},st[x.k]+(x.u?" "+x.u:"")))):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
+    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("span",{},x.i+" "+x.n),h("b",{},(st[x.k]??0)+(x.u?" "+x.u:"")))):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
   });
   return g;
 }
@@ -260,7 +262,7 @@ const adj=(id,k,d)=>{
 };
 const openIds=new Set();
 function statsEditor(){
-  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen, Forschungs- und Einfluss-Punkte. Hier korrigierst du Werte nach deiner Auswertung.")),list=h("div",{style:"display:grid;gap:10px"});
+  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen sowie Forschungs- und Einfluss-Punkte. Zinsen (10 % der Schulden) werden abgezogen, und fällige Investitionen wirken. Hier korrigierst du Werte nach deiner Auswertung.")),list=h("div",{style:"display:grid;gap:10px"});
   box.append(list);
   reg(()=>{
     const all=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),...W.npcs.map(n=>({id:n.id,name:n.name+" (NPC)",sub:skName(n.skill)}))];
@@ -270,7 +272,7 @@ function statsEditor(){
       d.ontoggle=()=>{d.open?openIds.add(c.id):openIds.delete(c.id)};
       d.append(h("summary",{},c.name+" · "+c.sub));
       if(!st){d.append(h("p",{class:"muted"},"Werte werden angelegt ..."));return d}
-      for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+st[x.k]),
+      for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+(st[x.k]??0)),
         h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(c.id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
       return d;
     }):[h("p",{class:"muted"},"Noch keine Länder.")]));
@@ -460,6 +462,92 @@ function dealsView(){
   ];
 }
 
+const INV={
+ eco:{i:"📈",n:"Wirtschaft",cost:50,txt:"+4 Einnahmen pro Runde, dauerhaft",apply:s=>{s.income+=4}},
+ res:{i:"🔬",n:"Forschung",cost:40,txt:"+12 Forschungspunkte (Technologie: +18)",apply:(s,k)=>{s.research+=k=="tec"?18:12}},
+ inf:{i:"🏗️",n:"Infrastruktur",cost:40,txt:"+6 Stabilität und +2 Einnahmen",apply:s=>{s.stability=Math.min(100,s.stability+6);s.income+=2}},
+ mil:{i:"⚔️",n:"Militär",cost:40,txt:"+6 Militär (Militär-Fähigkeit: 25 % günstiger)",apply:s=>{s.military+=6}},
+ dip:{i:"🤝",n:"Diplomatie",cost:40,txt:"+6 Einfluss",apply:s=>{s.influence+=6}},
+ geh:{i:"🕵️",n:"Geheimdienst",cost:40,txt:"+4 Geheimdienst",apply:s=>{s.intel+=4}}
+};
+const invCost=(a,sk)=>a=="mil"&&sk=="mil"?Math.round(INV[a].cost*0.75):INV[a].cost;
+const myStats=id=>({...BASE,...((W.stats||{})[id]||{})});
+const freeCredit=st=>Math.max(0,st.income*5-(st.debt||0));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const pendingLoans=()=>W&&uid&&W.gm==uid?Object.values(W.loans||{}).filter(l=>l.status=="pending").length:0;
+const LS={pending:"wartet auf die Weltbank",approved:"genehmigt",declined:"abgelehnt"};
+function bankView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  return gm?bankGM():bankPlayer(me);
+}
+function bankPlayer(me){
+  const sk=me.skill,noStats=()=>{if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return true}};
+  const g=h("div",{class:"stats"});
+  reg(()=>{const t=myStats(uid);g.replaceChildren(...[["💰 Staatskasse",t.money+" Mio."],["🏦 Schulden",(t.debt||0)+" Mio."],["📈 Einnahmen pro Runde",t.income+" Mio."],["🧾 Freier Kreditrahmen",freeCredit(t)+" Mio."]].map(([a,b])=>h("div",{class:"stat"},h("span",{},a),h("b",{},b))))});
+  const amt=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."}),why=h("textarea",{style:"min-height:70px",placeholder:"Wofür brauchst du den Kredit?"});
+  const ask=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(noStats())return;
+    const a=Math.floor(Number(amt.value)),t=myStats(uid);
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>freeCredit(t))return say("Dein freier Kreditrahmen beträgt nur "+freeCredit(t)+" Mio.");
+    if(Object.values(W.loans||{}).some(l=>l.uid==uid&&l.status=="pending"))return say("Du hast schon einen offenen Kreditantrag.");
+    const id=newId();
+    run(async()=>{await updateDoc(ref(),{["loans."+id]:{id,uid,name:me.country||me.name,amount:a,purpose:why.value.trim(),status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});amt.value="";why.value=""});
+  }},"Kredit beantragen");
+  const rp=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."});
+  const rb=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    if(noStats())return;
+    const t=myStats(uid),a=Math.floor(Number(rp.value));
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>(t.debt||0))return say("So hoch sind deine Schulden nicht ("+(t.debt||0)+" Mio.).");
+    if(a>t.money)return say("Dafür reicht deine Staatskasse nicht.");
+    run(async()=>{await updateDoc(ref(),{["stats."+uid+".money"]:t.money-a,["stats."+uid+".debt"]:(t.debt||0)-a});rp.value=""});
+  }},"Zurückzahlen");
+  const inv=h("div",{class:"box"},h("h2",{},"Investieren"),h("p",{class:"muted"},"Das Geld wird sofort abgebucht, die Wirkung kommt nach 2 Runden."));
+  for(const[k,v]of Object.entries(INV)){
+    const c=invCost(k,sk);
+    inv.append(h("div",{class:"srow"},h("span",{},v.i+" "+v.n+" · "+c+" Mio. · "+v.txt),dbtn("Investieren",()=>{
+      if(noStats())return;
+      const t=myStats(uid);
+      if(t.money<c)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+      const id=newId();
+      run(()=>updateDoc(ref(),{["invests."+id]:{id,uid,area:k,cost:c,round:W.round,matures:W.round+2,done:false,ts:Date.now()},["stats."+uid+".money"]:t.money-c}));
+    })));
+  }
+  const hl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const L=Object.values(W.loans||{}).filter(l=>l.uid==uid).map(l=>({ts:l.ts,t:"🏦 Kredit "+l.amount+" Mio.",s:LS[l.status]+(l.purpose?" · "+l.purpose:"")}));
+    const I=Object.values(W.invests||{}).filter(v=>v.uid==uid&&INV[v.area]).map(v=>({ts:v.ts,t:INV[v.area].i+" "+INV[v.area].n+" ("+v.cost+" Mio.)",s:v.done?"abgeschlossen, Effekt aktiv":"wirkt ab Runde "+v.matures}));
+    const all=[...L,...I].sort((a,b)=>b.ts-a.ts);
+    hl.replaceChildren(...(all.length?all.map(x=>h("div",{class:"item"},h("b",{},x.t),h("small",{class:"muted"},fmtT(x.ts)+" · "+x.s))):[h("p",{class:"muted"},"Noch nichts.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Weltbank: Dein Konto"),g,h("p",{class:"muted"},"Der Kreditrahmen ist das Fünffache deiner Einnahmen. Auf Schulden zahlst du pro Runde 10 % Zinsen. Reicht das Geld nicht, wächst die Schuld und die Stabilität sinkt.")),
+    h("div",{class:"box"},h("h2",{},"Kredit beantragen"),h("label",{},"Betrag",amt),h("label",{},"Verwendungszweck",why),h("div",{class:"row"},ask),h("p",{class:"muted"},"Die Weltbank (der Spielleiter) entscheidet über den Antrag.")),
+    h("div",{class:"box"},h("h2",{},"Schulden zurückzahlen"),h("label",{},"Betrag",rp),h("div",{class:"row"},rb)),
+    inv,
+    h("div",{class:"box"},h("h2",{},"Deine Kredite und Investitionen"),hl)];
+}
+function bankGM(){
+  const list=h("div",{style:"display:grid;gap:12px"}),al=h("div",{style:"display:grid;gap:8px"}),il=h("div",{style:"display:grid;gap:8px"});
+  reg(()=>{
+    const ls=Object.values(W.loans||{}).filter(l=>l.status=="pending").sort((a,b)=>a.ts-b.ts);
+    list.replaceChildren(...(ls.length?ls.map(l=>{
+      const t=myStats(l.uid);
+      return h("div",{class:"item"},h("b",{},l.name+": "+l.amount+" Mio."),l.purpose?h("p",{},l.purpose):null,
+        h("small",{class:"muted"},"Staatskasse "+t.money+" · Schulden "+(t.debt||0)+" · Einnahmen "+t.income+" · freier Rahmen "+freeCredit(t)),
+        h("div",{class:"row",style:"margin-top:6px"},
+          dbtn("Genehmigen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"approved",["stats."+l.uid+".money"]:t.money+l.amount,["stats."+l.uid+".debt"]:(t.debt||0)+l.amount}))),
+          dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"declined"})),1)));
+    }):[h("p",{class:"muted"},"Keine offenen Anträge.")]));
+    const rows=Object.entries(W.players).filter(([id,p])=>p.country&&(W.stats||{})[id]).map(([id,p])=>{const t=myStats(id);return h("div",{class:"item"},h("b",{},p.country),"💰 "+t.money+" · 🏦 "+(t.debt||0)+" · 📈 "+t.income+" · 🔬 "+t.research)});
+    al.replaceChildren(...(rows.length?rows:[h("p",{class:"muted"},"Noch keine Konten.")]));
+    const run2=Object.values(W.invests||{}).filter(v=>!v.done&&INV[v.area]).sort((a,b)=>a.matures-b.matures).map(v=>h("div",{class:"item"},h("b",{},INV[v.area].i+" "+INV[v.area].n+" · "+((W.players[v.uid]||{}).country||"?")),h("small",{class:"muted"},v.cost+" Mio. · wirkt ab Runde "+v.matures)));
+    il.replaceChildren(...(run2.length?run2:[h("p",{class:"muted"},"Keine laufenden Investitionen.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Weltbank: Kreditanträge"),list),h("div",{class:"box"},h("h2",{},"Konten der Länder"),al),h("div",{class:"box"},h("h2",{},"Laufende Investitionen"),il)];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -541,11 +629,15 @@ function evalView(){
   const fin=h("button",{class:"btn",type:"button",onclick:()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
     const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
-    for(const[id,st]of Object.entries(W.stats||{})){
-      const sk=skillOf(id);
-      u["stats."+id+".money"]=st.money+Math.round(st.income*(sk=="wir"?1.25:1));
-      u["stats."+id+".research"]=st.research+(sk=="tec"?3:2);
-      u["stats."+id+".influence"]=st.influence+(sk=="dip"?2:1);
+    const nr=W.round+1;
+    for(const[id,st0]of Object.entries(W.stats||{})){
+      const sk=skillOf(id),st={...BASE,...st0};
+      for(const iv of Object.values(W.invests||{}))if(iv.uid==id&&!iv.done&&iv.matures<=nr&&INV[iv.area]){INV[iv.area].apply(st,sk);u["invests."+iv.id+".done"]=true}
+      const avail=st.money+Math.round(st.income*(sk=="wir"?1.25:1)),interest=Math.round(st.debt*0.1),pay=Math.min(avail,interest);
+      st.money=avail-pay;
+      if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
+      st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1);
+      u["stats."+id]=st;
     }
     run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
