@@ -30,6 +30,9 @@ label{display:grid;gap:4px;font-weight:600}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{background:var(--panel);color:var(--paper);border:1px solid var(--line);cursor:pointer}
 .tab.on{background:var(--paper);color:var(--ink);font-weight:600}
+.tabs.sub{margin-top:-6px}
+.tabs.sub .tab{background:transparent;font-size:15px;padding:8px 12px}
+.tabs.sub .tab.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
 .skills{display:grid;gap:8px}
 .sk{display:grid;gap:2px;text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
 .sk span{font-size:15px;opacity:.85}
@@ -135,6 +138,7 @@ ol{padding-left:22px}
       <div class="bar"><div>Season <span class="code" id="wc"></span></div></div>
     </div>
     <div class="tabs" id="tabs" role="group" aria-label="Bereiche"></div>
+    <div class="tabs sub" id="subtabs" role="group" aria-label="Unterbereiche"></div>
     <div id="view" style="display:grid;gap:18px"></div>
   </section>
 </main>
@@ -195,6 +199,7 @@ const AE={"auth/email-already-in-use":"Diese E-Mail ist schon registriert.","aut
 const run=async f=>{try{await f();say("")}catch(e){say(AE[e.code]||e.message)}};
 
 let joining=false;
+const lastTab={};
 function listen(){
   unsub&&unsub();viewKey="";tab=null;
   unsub=onSnapshot(ref(),s=>{
@@ -219,10 +224,15 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":""),pj=pendingProjects(),ol="🌐 Organisationen"+(pj?" ("+pj+")":""),pcl=pendingClaims(),ml="🗺️ Karte"+(pcl?" ("+pcl+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["map",ml],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["map",ml],["news","Weltnews"],["land","Länder"]];
-  if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
-  $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
+  const B={chat:totalUnread(),deals:openDeals(),bank:pendingLoans(),spy:pendingOps(),org:pendingProjects(),map:pendingClaims()};
+  const dip=[["chat","💬 Chat"],["deals","📜 Abkommen"],["org","🌐 Organisationen"],["spy","🕵️ Geheimdienst"]];
+  const G=gm?[["🧭 Spielleitung",[["eval","Auswertung"],["stats","Länderwerte"],["set","Einstellungen"],["ai","🤖 KI-Helfer"]]],["🤝 Diplomatie",dip],["💰 Wirtschaft",[["bank","🏦 Weltbank"],["map","🗺️ Karte"]]],["🌍 Welt",[["news","Weltnews"],["land","Länder"]]]]
+    :[["🏛️ Mein Land",[["mine","Übersicht"],["bank","🏦 Weltbank"],["map","🗺️ Karte"]]],["🤝 Diplomatie",dip],["🌍 Welt",[["news","Weltnews"],["land","Länder"]]]];
+  let gi=G.findIndex(g=>g[1].some(t=>t[0]==tab));if(gi<0){gi=0;tab=G[0][1][0][0]}
+  lastTab[G[gi][0]]=tab;
+  const sum=g=>g[1].reduce((n,t)=>n+(B[t[0]]||0),0);
+  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;render()}},g[0]+(sum(g)?" ("+sum(g)+")":""))));
+  $("#subtabs").replaceChildren(...G[gi][1].map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n+(B[k]?" ("+B[k]+")":""))));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
   if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
   ups.forEach(f=>f());
@@ -238,6 +248,9 @@ function build(){
   if(tab=="map")return mapView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
+  if(gm&&tab=="stats")return[statsEditor()];
+  if(gm&&tab=="set")return[seasonBox(),dangerBox()];
+  if(gm&&tab=="ai")return aiView();
   if(gm)return lobby?gmLobby():evalView();
   if(!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet. Tritt mit dem Code erneut bei.")];
   return lobby||!me.country?setupView():mineView();
@@ -806,6 +819,100 @@ function mapView(){
   return out;
 }
 
+const AIFORMAT='{"news":"","npc_messages":[{"npc":"NPC-ID","to":"SPIELER-ID","text":""}],"deal_decisions":[{"id":"","decision":"active|declined"}],"loan_decisions":[{"id":"","decision":"approved|declined"}],"claim_decisions":[{"id":"","decision":"approved|declined"}],"project_decisions":[{"id":"","decision":"approved|declined"}],"stat_changes":[{"id":"LAND-ID","field":"money|debt|income|military|research|influence|intel|stability|honor","delta":0,"reason":""}]}';
+function aiExportText(){
+  const ns=npcSet();
+  const C=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,president:p.name,skill:p.skill,npc:false})),...W.npcs.map(n=>({id:n.id,name:n.name,skill:n.skill,npc:true}))].map(c=>({...c,stats:myStats(c.id),action:(W.actions||{})[c.id]||null}));
+  const st={
+    season:W.season||1,round:W.round,countries:C,
+    regions:regionsAll().map(r=>({id:r.id,name:r.name,kind:r.kind,owner:r.owner||null})),
+    activeDeals:dealsAll().filter(d=>d.status=="active").map(d=>({type:dtName(d.type),a:d.fromName,b:d.toName})),
+    chatsAwaitingNpcReply:waiting().map(k=>{const[n,p]=k.split("|");return{npc:n,npcName:nmOf(n),to:p,toName:nmOf(p),last:chatMsgs(k).slice(-6).map(m=>({from:m.fromName,text:m.text}))}}),
+    pendingDeals:dealsAll().filter(d=>d.status=="pending"&&ns.has(d.to)&&!ns.has(d.from)).map(d=>({id:d.id,type:dtName(d.type),from:d.fromName,to:d.toName,text:d.text})),
+    pendingLoans:Object.values(W.loans||{}).filter(l=>l.status=="pending").map(l=>({id:l.id,country:l.name,amount:l.amount,purpose:l.purpose,stats:myStats(l.uid)})),
+    pendingClaims:Object.values(W.claims||{}).filter(c=>c.status=="pending").map(c=>({id:c.id,country:c.name,region:c.regionName})),
+    pendingProjects:projAll().filter(p=>p.status=="pending").map(p=>({id:p.id,org:p.orgName,title:p.title,cost:p.cost,fund:((W.orgs||{})[p.org]||{}).fund||0,text:p.text}))
+  };
+  return "Du bist der KI-Assistent des Spielleiters im rundenbasierten Strategiespiel PRÄSIDENT. Jeder Spieler führt ein eigenes Land (Wirtschaft, Militär, Forschung, Diplomatie, Handel). NPC-Länder handeln eigenständig mit eigenen Interessen und reagieren auf die Spieler. Die Welt ist nach dem Wirtschaftskollaps \"Der Schwarze Monat\" im Wiederaufbau. Werte: money (Staatskasse), debt, income, military, research, influence, intel, stability (0-100), honor.\n\nAufgabe: Werte die Aktionen der Spieler fair und realistisch aus, schreibe Antworten der NPC-Länder auf wartende Chats (kurz, in der Rolle des Landes), entscheide offene Abkommen, Kredite, Gebietsansprüche und Projekte und schlage moderate Wertänderungen vor (meist -15 bis +15). Schreibe außerdem Weltnews für diese Runde (Text mit den wichtigsten Ereignissen).\n\nAntworte NUR mit einem JSON-Objekt ohne Erklärung und ohne Markdown, in genau diesem Format. Leere Listen sind erlaubt. Nutze nur IDs aus dem Spielstand:\n"+AIFORMAT+"\n\nSPIELSTAND:\n"+JSON.stringify(st);
+}
+function aiPlan(o){
+  const lines=[],u={},msgs=[],acc={},chg={},owned={},fund={},keys=STAT.map(x=>x.k);
+  const bump=(id,f,d)=>{acc[id]=acc[id]||myStats(id);const v=(acc[id][f]||0)+d;acc[id][f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v);(chg[id]=chg[id]||new Set()).add(f)};
+  const bad=t=>lines.push("⚠️ "+t+" übersprungen (ungültig)");
+  if(typeof o.news=="string"&&o.news.trim())lines.push("📰 Weltnews-Entwurf (kommt in die Auswertung)");
+  for(const m of o.npc_messages||[]){
+    if(!W.npcs.some(n=>n.id==m.npc)||!W.players[m.to]||!String(m.text||"").trim()){bad("Nachricht");continue}
+    msgs.push({npc:m.npc,to:m.to,text:String(m.text).trim().slice(0,1400)});lines.push("💬 "+nmOf(m.npc)+" → "+nmOf(m.to)+": "+String(m.text).slice(0,80));
+  }
+  for(const d of o.deal_decisions||[]){
+    const x=(W.deals||{})[d.id];
+    if(!x||x.status!="pending"||!["active","declined"].includes(d.decision)){bad("Abkommen");continue}
+    u["deals."+x.id+".status"]=d.decision;u["deals."+x.id+".decided"]=Date.now();
+    lines.push("📜 "+dtName(x.type)+" "+x.fromName+" ↔ "+x.toName+": "+(d.decision=="active"?"annehmen":"ablehnen"));
+  }
+  for(const d of o.loan_decisions||[]){
+    const l=(W.loans||{})[d.id];
+    if(!l||l.status!="pending"||!["approved","declined"].includes(d.decision)||!(W.stats||{})[l.uid]){bad("Kredit");continue}
+    u["loans."+l.id+".status"]=d.decision;
+    if(d.decision=="approved"){bump(l.uid,"money",l.amount);bump(l.uid,"debt",l.amount)}
+    lines.push("🏦 Kredit "+l.name+" "+l.amount+" Mio.: "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const d of o.claim_decisions||[]){
+    const c=(W.claims||{})[d.id],r=c&&(W.regions||{})[c.region];
+    if(!c||c.status!="pending"||!["approved","declined"].includes(d.decision)){bad("Anspruch");continue}
+    if(d.decision=="approved"){if(!r||r.owner||owned[r.id]){bad("Anspruch (Gebiet nicht frei)");continue}owned[r.id]=true;u["regions."+r.id+".owner"]=c.uid}
+    u["claims."+c.id+".status"]=d.decision;lines.push("🗺️ "+c.name+" → "+c.regionName+": "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const d of o.project_decisions||[]){
+    const p=(W.projects||{})[d.id],og=p&&(W.orgs||{})[p.org];
+    if(!p||p.status!="pending"||!["approved","declined"].includes(d.decision)){bad("Projekt");continue}
+    if(d.decision=="approved"){
+      const f=og?(fund[og.id]??(og.fund||0)):0;
+      if(!og||f<p.cost){bad("Projekt (Fonds reicht nicht)");continue}
+      fund[og.id]=f-p.cost;u["orgs."+og.id+".fund"]=f-p.cost;
+    }
+    u["projects."+p.id+".status"]=d.decision;lines.push("🌐 Projekt „"+p.title+"“: "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const c of o.stat_changes||[]){
+    const dl=Number(c.delta);
+    if(!(W.stats||{})[c.id]||!keys.includes(c.field)||!isFinite(dl)||dl===0){bad("Wertänderung");continue}
+    const d=Math.max(-50,Math.min(50,Math.round(dl)));bump(c.id,c.field,d);
+    const x=STAT.find(z=>z.k==c.field);lines.push(x.i+" "+nmOf(c.id)+": "+x.n+" "+(d>0?"+":"")+d+(c.reason?" ("+String(c.reason).slice(0,60)+")":""));
+  }
+  for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
+  return{lines,u,msgs,news:typeof o.news=="string"?o.news.trim():""};
+}
+function aiView(){
+  const exp=h("textarea",{readonly:"",style:"min-height:140px",placeholder:"Hier erscheint der Text für Claude."});
+  const copy=h("button",{class:"btn",type:"button",onclick:async()=>{
+    exp.value=aiExportText();
+    try{await navigator.clipboard.writeText(exp.value);say("Kopiert. Füge den Text jetzt bei Claude ein.")}catch{say("Markiere den Text und kopiere ihn von Hand.")}
+  }},"Spielstand für Claude erzeugen und kopieren");
+  const inp=h("textarea",{style:"min-height:140px",placeholder:"Antwort von Claude (JSON) hier einfügen"});
+  const prev=h("div",{style:"display:grid;gap:8px"});let plan=null;
+  const apply=h("button",{class:"btn",type:"button",disabled:"",onclick:async()=>{
+    if(!plan)return;
+    try{
+      if(Object.keys(plan.u).length)await updateDoc(ref(),plan.u);
+      for(const m of plan.msgs)await addDoc(mcol(),{public:false,parties:[m.npc,m.to],fromId:m.npc,fromName:nmOf(m.npc),toName:nmOf(m.to),text:m.text,ts:Date.now(),season:W.season||1,round:W.round});
+      if(plan.news)draft.news=plan.news;
+      plan=null;apply.disabled=true;inp.value="";prev.replaceChildren(h("p",{class:"muted"},"Übernommen."));
+      say("Übernommen. Den Weltnews-Entwurf findest du unter Spielleitung → Auswertung.");
+    }catch(e){say(AE[e.code]||e.message)}
+  }},"Übernehmen");
+  const check=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    let o;
+    try{o=JSON.parse(inp.value.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim())}
+    catch{plan=null;apply.disabled=true;prev.replaceChildren(h("p",{class:"muted"},"Das ist kein gültiges JSON. Kopiere nur das JSON aus Claudes Antwort."));return}
+    plan=aiPlan(o||{});
+    prev.replaceChildren(...(plan.lines.length?plan.lines.map(l=>h("div",{class:"item"},l)):[h("p",{class:"muted"},"Nichts zu übernehmen.")]));
+    apply.disabled=!plan.lines.some(l=>!l.startsWith("⚠️"));
+  }},"Prüfen");
+  return[h("div",{class:"box"},h("h2",{},"🤖 KI-Helfer: Claude unterstützt die Spielleitung"),h("p",{class:"muted"},"Claude macht nur Vorschläge. Du siehst alles vor dem Übernehmen und entscheidest selbst.")),
+    h("div",{class:"box"},h("h2",{},"1. Spielstand an Claude schicken"),h("p",{class:"muted"},"Der Text enthält Regeln, Länderwerte, Aktionen und alles, was auf eine Entscheidung wartet."),h("div",{class:"row"},copy),exp),
+    h("div",{class:"box"},h("h2",{},"2. Antwort von Claude prüfen"),h("p",{class:"muted"},"Füge Claudes Antwort (JSON) ein und tippe auf Prüfen."),inp,h("div",{class:"row"},check,apply),prev)];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -872,7 +979,7 @@ function gmLobby(){
   const info=h("p",{class:"muted"});
   reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Noch keine Spieler in der Welt."});
   return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihre Fähigkeit. Starte das Spiel, wenn alle bereit sind."),
-    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),seasonBox(),countryList(),dangerBox()];
+    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),countryList()];
 }
 
 function evalView(){
@@ -909,7 +1016,7 @@ function evalView(){
     run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
   return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
-    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin),statsEditor(),seasonBox(),countryList(),dangerBox()];
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin)];
 }
 
 $("#create").onclick=()=>{
