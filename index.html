@@ -219,8 +219,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":""),pj=pendingProjects(),ol="🌐 Organisationen"+(pj?" ("+pj+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":""),pj=pendingProjects(),ol="🌐 Organisationen"+(pj?" ("+pj+")":""),pcl=pendingClaims(),ml="🗺️ Karte"+(pcl?" ("+pcl+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["map",ml],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["map",ml],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -235,6 +235,7 @@ function build(){
   if(tab=="bank")return bankView();
   if(tab=="spy")return spyView();
   if(tab=="org")return orgView();
+  if(tab=="map")return mapView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -612,7 +613,7 @@ function spyView(){
     h("div",{class:"box"},h("h2",{},"Aufgedeckte Spionage gegen dich"),exposed)];
 }
 
-const OG={peace:{i:"🕊️",n:"Friedensmission"},aid:{i:"🏥",n:"Humanitäre Hilfe"},mediation:{i:"⚖️",n:"Vermittlung"},rebuild:{i:"🏗️",n:"Wiederaufbau"}};
+const OG={peace:{i:"🕊️",n:"Friedensmission"},aid:{i:"🏥",n:"Humanitäre Hilfe"},mediation:{i:"⚖️",n:"Vermittlung"},rebuild:{i:"🏗️",n:"Wiederaufbau"},other:{i:"✳️",n:"Anderes (selbst beschreiben)"}};
 const PS={pending:"wartet auf den Spielleiter",approved:"genehmigt, läuft",declined:"abgelehnt",done:"abgeschlossen"};
 const orgsAll=()=>Object.values(W.orgs||{}).sort((a,b)=>a.ts-b.ts);
 const projAll=()=>Object.values(W.projects||{}).sort((a,b)=>b.ts-a.ts);
@@ -629,12 +630,15 @@ function honorBoard(){
 }
 function orgForm(founder,founderName,joins){
   const nm=h("input",{maxlength:"40",placeholder:"Name der Organisation"}),ty=h("select",{},...Object.entries(OG).map(([k,v])=>h("option",{value:k},v.i+" "+v.n))),ds=h("textarea",{style:"min-height:70px",placeholder:"Wofür setzt sich die Organisation ein?"});
+  const ct=h("input",{maxlength:"60",placeholder:"Was für eine Organisation? z. B. Handelsbund",style:"display:none;margin-top:6px"});
+  ty.onchange=()=>{ct.style.display=ty.value=="other"?"":"none"};
   const go=h("button",{class:"btn",type:"button",onclick:()=>{
     const n=nm.value.trim();if(!n)return say("Gib der Organisation einen Namen.");
-    const id=newId(),o={id,name:n,type:ty.value,desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
-    run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value=""});
+    if(ty.value=="other"&&!ct.value.trim())return say("Beschreibe kurz, was für eine Organisation es ist.");
+    const id=newId(),o={id,name:n,type:ty.value,customType:ct.value.trim(),desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
+    run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
   }},"Organisation gründen");
-  return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
+  return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty,ct),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
 }
 function orgList(gm){
   const box=h("div",{class:"box"},h("h2",{},"Alle Organisationen")),l=h("div",{style:"display:grid;gap:12px"});
@@ -648,7 +652,7 @@ function orgList(gm){
         btns.push(dbtn("Auflösen",()=>{if(confirm("Organisation wirklich auflösen?"))run(()=>updateDoc(ref(),{["orgs."+o.id]:deleteField()}))},1));
       }else btns.push(mem?dbtn("Austreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:deleteField()})),1):dbtn("Beitreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:(W.players[uid].country||W.players[uid].name)}))));
       return h("div",{class:"item"},h("b",{},(OG[o.type]?OG[o.type].i+" ":"")+o.name),o.desc?h("p",{},o.desc):null,
-        h("small",{class:"muted"},(OG[o.type]?OG[o.type].n:"")+" · gegründet von "+o.founderName+" · Fonds "+(o.fund||0)+" Mio. · Mitglieder: "+(names.length?names.join(", "):"keine")),
+        h("small",{class:"muted"},(o.type=="other"?"Anderes: "+(o.customType||"?"):(OG[o.type]?OG[o.type].n:""))+" · gegründet von "+o.founderName+" · Fonds "+(o.fund||0)+" Mio. · Mitglieder: "+(names.length?names.join(", "):"keine")),
         h("div",{class:"row",style:"margin-top:6px"},...btns));
     }):[h("p",{class:"muted"},"Noch keine Organisationen.")]));
   });
@@ -710,6 +714,96 @@ function orgView(){
     h("div",{class:"box"},h("h2",{},"Meine Organisationen"),h("label",{},"Organisation",sel),h("label",{},"Beitrag zum Fonds",amt),h("div",{class:"row"},dep),
       h("h2",{style:"margin-top:8px"},"Projekt vorschlagen"),h("label",{},"Titel",pt),h("label",{},"Kosten",pc),h("label",{},"Beschreibung",px),h("div",{class:"row"},pr),h("p",{class:"muted"},"Der Spielleiter genehmigt Projekte, wenn der Fonds reicht. Nach erfolgreichem Abschluss bekommen alle Mitglieder 3 Ehrenpunkte.")),
     orgList(false),h("div",{class:"box"},h("h2",{},"Projekte deiner Organisationen"),pl),orgForm(uid,me.country||me.name,true)];
+}
+
+const RG={
+ nord:{i:"🛢️",n:"Nordarkon",txt:"Bedeutende Erdölvorkommen. Der Besitzer bekommt jede Runde +6 Mio.",tick:t=>{t.money+=6}},
+ sued:{i:"⛏️",n:"Südlibra",txt:"Wertvolle Rohstoffe, aber politisch instabil. Der Besitzer bekommt jede Runde +5 Mio. und verliert 2 Stabilität.",tick:t=>{t.money+=5;t.stability=Math.max(0,t.stability-2)}},
+ zent:{i:"🤖",n:"Zentria",txt:"Fortschrittliche Technologie und Wissenschaft. Der Besitzer bekommt jede Runde +2 Forschungspunkte.",tick:t=>{t.research+=2}},
+ insel:{i:"🏝️",n:"Die neue Insel",txt:"Neuland für Erkundung, Handel und politischen Einfluss. Der Besitzer bekommt jede Runde +1 Einfluss.",tick:t=>{t.influence+=1}},
+ custom:{i:"📍",n:"Gebiet",txt:""}
+};
+const PAL=["#4fb3a9","#e3a63c","#c26a8d","#7d9be0","#9bc25e","#d9774a","#a58be0","#d1c24a","#58b0d6","#c97f5d"];
+const colOf=id=>{if(!id)return"#3b4d63";let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%997;return PAL[n%PAL.length]};
+const SHAPE={nord:"M120,40 L330,30 L400,80 L360,140 L220,150 L130,110 Z",zent:"M250,170 L430,160 L470,230 L400,290 L270,280 L220,220 Z",sued:"M90,250 L230,270 L260,350 L190,400 L90,380 L60,310 Z"};
+const CTR={nord:[245,90],zent:[345,225],sued:[155,330]};
+const regionsAll=()=>Object.values(W.regions||{});
+const pendingClaims=()=>W&&uid&&W.gm==uid?Object.values(W.claims||{}).filter(c=>c.status=="pending").length:0;
+const sv=(t,a={},...k)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
+const setOwner=(rid,o)=>run(()=>updateDoc(ref(),{["regions."+rid+".owner"]:o||null}));
+function mapView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  let sel=null;
+  const svg=sv("svg",{viewBox:"0 0 700 420",role:"img","aria-label":"Weltkarte",style:"width:100%;height:auto;border-radius:12px;background:#0a1624"});
+  const det=h("div",{class:"box"}),list=h("div",{style:"display:grid;gap:10px"});
+  const eff=r=>(RG[r.kind]||RG.custom).txt||r.desc||"";
+  const info=()=>{
+    const r=sel&&(W.regions||{})[sel];
+    det.replaceChildren(...(r?[h("h2",{},(RG[r.kind]||RG.custom).i+" "+r.name),h("p",{},eff(r)||"Keine besonderen Eigenschaften."),h("p",{class:"muted"},"Besitzer: "+(r.owner?nmOf(r.owner):"frei"))]:[h("h2",{},"Gebiet wählen"),h("p",{class:"muted"},"Tippe ein Gebiet auf der Karte an.")]));
+  };
+  const draw=()=>{
+    const rs=regionsAll();let ci=0;
+    svg.replaceChildren(sv("rect",{x:0,y:0,width:700,height:420,fill:"#0a1624"}));
+    if(!rs.length)svg.append(sv("text",{x:350,y:210,"text-anchor":"middle",fill:"#9fb3c8","font-size":"20"},"Noch keine Gebiete angelegt"));
+    for(const r of rs){
+      const on=sel==r.id,at={fill:colOf(r.owner),"fill-opacity":".88",stroke:on?"#ffffff":"#26405a","stroke-width":on?4:2,style:"cursor:pointer",role:"button",tabindex:"0","aria-label":r.name,onclick:()=>{sel=r.id;draw();info()}};
+      let shape,cx,cy;
+      if(SHAPE[r.kind]){shape=sv("path",{d:SHAPE[r.kind],...at});[cx,cy]=CTR[r.kind]}
+      else if(r.kind=="insel"){shape=sv("ellipse",{cx:570,cy:300,rx:80,ry:55,...at});cx=570;cy=300}
+      else{const x=470+(ci%2)*115,y=20+(Math.floor(ci/2)%5)*52;ci++;shape=sv("rect",{x,y,width:105,height:44,rx:8,...at});cx=x+52;cy=y+22}
+      const small=r.kind=="custom",tx={"text-anchor":"middle",fill:"#fff","paint-order":"stroke",stroke:"#0d1b2a","stroke-width":3,"pointer-events":"none"};
+      svg.append(shape,sv("text",{...tx,x:cx,y:cy-2,"font-size":small?"12":"17","font-weight":"700"},(RG[r.kind]||RG.custom).i+" "+r.name),sv("text",{...tx,x:cx,y:cy+(small?14:18),"font-size":"12"},r.owner?nmOf(r.owner):"frei"));
+    }
+  };
+  const myClaim=rid=>Object.values(W.claims||{}).some(c=>c.uid==uid&&c.region==rid&&c.status=="pending");
+  reg(()=>{
+    draw();info();
+    const rs=regionsAll();
+    list.replaceChildren(...(rs.length?rs.map(r=>{
+      const btns=[];
+      if(gm){if(r.owner)btns.push(dbtn("Frei machen",()=>setOwner(r.id,null),1));btns.push(dbtn("Löschen",()=>{if(confirm("Gebiet wirklich löschen?"))run(()=>updateDoc(ref(),{["regions."+r.id]:deleteField()}))},1))}
+      else if(r.owner==uid)btns.push(dbtn("Aufgeben",()=>{if(confirm("Gebiet wirklich aufgeben?"))setOwner(r.id,null)},1));
+      else if(!r.owner)btns.push(myClaim(r.id)?h("small",{class:"muted"},"Anspruch angemeldet, der Spielleiter entscheidet."):dbtn("Anspruch anmelden",()=>{
+        const id=newId();run(()=>updateDoc(ref(),{["claims."+id]:{id,region:r.id,regionName:r.name,uid,name:me.country||me.name,status:"pending",ts:Date.now()}}));
+      }));
+      return h("div",{class:"item",style:"border-color:"+colOf(r.owner)},h("b",{},(RG[r.kind]||RG.custom).i+" "+r.name+" · "+(r.owner?"Besitzer: "+nmOf(r.owner):"frei")),eff(r)?h("p",{},eff(r)):null,btns.length?h("div",{class:"row",style:"margin-top:6px"},...btns):null);
+    }):[h("p",{class:"muted"},gm?"Lege unten die Gebiete an.":"Der Spielleiter hat noch keine Gebiete angelegt.")]));
+  });
+  const out=[h("div",{class:"box"},h("h2",{},"Weltkarte"),svg),det,h("div",{class:"box"},h("h2",{},"Alle Gebiete"),list)];
+  if(!gm)return out;
+  // Admin: manage regions
+  const std=h("button",{class:"btn",type:"button",onclick:()=>{
+    const u={},names={nord:"Nordarkon",sued:"Südlibra",zent:"Zentria",insel:"Die neue Insel"};
+    for(const k of Object.keys(names))if(!(W.regions||{})[k])u["regions."+k]={id:k,kind:k,name:names[k],owner:null};
+    if(!Object.keys(u).length)return say("Die Standard-Gebiete gibt es schon.");
+    run(()=>updateDoc(ref(),u));
+  }},"Standard-Gebiete anlegen");
+  const cn=h("input",{maxlength:"24",placeholder:"Name des Gebiets"}),cd=h("input",{maxlength:"120",placeholder:"Besonderheit (optional)"});
+  const addc=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const n=cn.value.trim();if(!n)return say("Gib dem Gebiet einen Namen.");
+    const id=newId();run(async()=>{await updateDoc(ref(),{["regions."+id]:{id,kind:"custom",name:n,desc:cd.value.trim(),owner:null}});cn.value="";cd.value=""});
+  }},"Eigenes Gebiet hinzufügen");
+  const rsel=h("select",{}),csel=h("select",{});
+  reg(()=>{
+    const rsig=regionsAll().map(r=>r.id+r.name).join(","),v=rsel.value;
+    if(rsel.dataset.sig!=rsig){rsel.replaceChildren(...regionsAll().map(r=>h("option",{value:r.id},r.name)));rsel.dataset.sig=rsig;if(v&&(W.regions||{})[v])rsel.value=v}
+    const cs=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,n:p.country})),...W.npcs.map(n=>({id:n.id,n:n.name+" (NPC)"}))],csig=cs.map(c=>c.id).join(","),v2=csel.value;
+    if(csel.dataset.sig!=csig){csel.replaceChildren(...cs.map(c=>h("option",{value:c.id},c.n)));csel.dataset.sig=csig;if(v2&&cs.some(c=>c.id==v2))csel.value=v2}
+  });
+  const give=h("button",{class:"btn",type:"button",onclick:()=>{if(!rsel.value||!csel.value)return say("Wähle ein Gebiet und ein Land.");setOwner(rsel.value,csel.value)}},"Zuweisen");
+  const cl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const cs=Object.values(W.claims||{}).filter(c=>c.status=="pending").sort((a,b)=>a.ts-b.ts);
+    cl.replaceChildren(...(cs.length?cs.map(c=>h("div",{class:"item"},h("b",{},c.name+" möchte "+c.regionName),h("div",{class:"row",style:"margin-top:6px"},
+      dbtn("Genehmigen",()=>{const r=(W.regions||{})[c.region];if(!r)return say("Das Gebiet gibt es nicht mehr.");if(r.owner)return say("Das Gebiet ist schon vergeben.");run(()=>updateDoc(ref(),{["claims."+c.id+".status"]:"approved",["regions."+c.region+".owner"]:c.uid}))}),
+      dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["claims."+c.id+".status"]:"declined"})),1)))):[h("p",{class:"muted"},"Keine offenen Ansprüche.")]));
+  });
+  out.push(h("div",{class:"box"},h("h2",{},"Ansprüche der Spieler"),cl),
+    h("div",{class:"box"},h("h2",{},"Gebiete verwalten"),h("div",{class:"row"},std),h("label",{},"Eigenes Gebiet",cn),h("label",{},"Besonderheit",cd),h("div",{class:"row"},addc),
+      h("label",{},"Gebiet",rsel),h("label",{},"Land",csel),h("div",{class:"row"},give),
+      h("p",{class:"muted"},"Der Besitzer eines Gebiets bekommt jede Runde automatisch dessen Vorteil. Eigene Gebiete haben keine Boni, du kannst sie nach deinen Regeln auswerten.")));
+  return out;
 }
 
 function newsView(){
@@ -809,6 +903,7 @@ function evalView(){
       if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
       st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1)+Math.floor((st.honor||0)/5);
       if(pen[id])st.influence=Math.max(0,st.influence-pen[id]);
+      for(const r of Object.values(W.regions||{}))if(r.owner==id&&RG[r.kind]&&RG[r.kind].tick)RG[r.kind].tick(st);
       u["stats."+id]=st;
     }
     run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
