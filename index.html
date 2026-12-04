@@ -172,9 +172,10 @@ const STAT=[
  {k:"research",i:"🔬",n:"Forschung"},
  {k:"influence",i:"🤝",n:"Einfluss"},
  {k:"intel",i:"🕵️",n:"Geheimdienst"},
- {k:"stability",i:"🏛️",n:"Stabilität",u:"%"}
+ {k:"stability",i:"🏛️",n:"Stabilität",u:"%"},
+ {k:"honor",i:"🏅",n:"Welt-Ehrenpunkte"}
 ];
-const BASE={money:100,debt:0,income:20,military:10,research:5,influence:10,intel:5,stability:70};
+const BASE={money:100,debt:0,income:20,military:10,research:5,influence:10,intel:5,stability:70,honor:0};
 const BON={
  mil:"Fähigkeit Militär: Militär-Investitionen kosten 25 % weniger.",
  wir:"Fähigkeit Wirtschaft: Deine Einnahmen sind jede Runde 25 % höher.",
@@ -218,8 +219,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":""),pj=pendingProjects(),ol="🌐 Organisationen"+(pj?" ("+pj+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["org",ol],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -233,6 +234,7 @@ function build(){
   if(tab=="deals")return dealsView();
   if(tab=="bank")return bankView();
   if(tab=="spy")return spyView();
+  if(tab=="org")return orgView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -291,7 +293,7 @@ function countryList(){
   });
   return box;
 }
-const landView=()=>[countryList(),worldDeals()];
+const landView=()=>[countryList(),worldDeals(),honorBoard()];
 
 let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
 const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
@@ -610,6 +612,106 @@ function spyView(){
     h("div",{class:"box"},h("h2",{},"Aufgedeckte Spionage gegen dich"),exposed)];
 }
 
+const OG={peace:{i:"🕊️",n:"Friedensmission"},aid:{i:"🏥",n:"Humanitäre Hilfe"},mediation:{i:"⚖️",n:"Vermittlung"},rebuild:{i:"🏗️",n:"Wiederaufbau"}};
+const PS={pending:"wartet auf den Spielleiter",approved:"genehmigt, läuft",declined:"abgelehnt",done:"abgeschlossen"};
+const orgsAll=()=>Object.values(W.orgs||{}).sort((a,b)=>a.ts-b.ts);
+const projAll=()=>Object.values(W.projects||{}).sort((a,b)=>b.ts-a.ts);
+const pendingProjects=()=>W&&uid&&W.gm==uid?projAll().filter(p=>p.status=="pending").length:0;
+function honorBoard(){
+  const box=h("div",{class:"box"},h("h2",{},"Welt-Ehrenrangliste")),l=h("div",{style:"display:grid;gap:8px"});
+  box.append(l);
+  reg(()=>{
+    const hv=id=>((W.stats||{})[id]||{}).honor||0;
+    const rows=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({n:p.country,h:hv(id)})),...W.npcs.map(n=>({n:n.name+" (NPC)",h:hv(n.id)}))].sort((a,b)=>b.h-a.h);
+    l.replaceChildren(...(rows.length?rows.map((r,i)=>h("div",{class:"item"},h("b",{},(i+1)+". "+r.n),"🏅 "+r.h+" Ehrenpunkte")):[h("p",{class:"muted"},"Noch keine Länder.")]));
+  });
+  return box;
+}
+function orgForm(founder,founderName,joins){
+  const nm=h("input",{maxlength:"40",placeholder:"Name der Organisation"}),ty=h("select",{},...Object.entries(OG).map(([k,v])=>h("option",{value:k},v.i+" "+v.n))),ds=h("textarea",{style:"min-height:70px",placeholder:"Wofür setzt sich die Organisation ein?"});
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    const n=nm.value.trim();if(!n)return say("Gib der Organisation einen Namen.");
+    const id=newId(),o={id,name:n,type:ty.value,desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
+    run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value=""});
+  }},"Organisation gründen");
+  return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
+}
+function orgList(gm){
+  const box=h("div",{class:"box"},h("h2",{},"Alle Organisationen")),l=h("div",{style:"display:grid;gap:12px"});
+  box.append(l);
+  reg(()=>{
+    const os=orgsAll();
+    l.replaceChildren(...(os.length?os.map(o=>{
+      const names=Object.values(o.members||{}),mem=(o.members||{})[uid],btns=[];
+      if(gm){
+        for(const n of W.npcs)if(!(o.members||{})[n.id])btns.push(dbtn("➕ "+n.name,()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+n.id]:n.name+" (NPC)"}))));
+        btns.push(dbtn("Auflösen",()=>{if(confirm("Organisation wirklich auflösen?"))run(()=>updateDoc(ref(),{["orgs."+o.id]:deleteField()}))},1));
+      }else btns.push(mem?dbtn("Austreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:deleteField()})),1):dbtn("Beitreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:(W.players[uid].country||W.players[uid].name)}))));
+      return h("div",{class:"item"},h("b",{},(OG[o.type]?OG[o.type].i+" ":"")+o.name),o.desc?h("p",{},o.desc):null,
+        h("small",{class:"muted"},(OG[o.type]?OG[o.type].n:"")+" · gegründet von "+o.founderName+" · Fonds "+(o.fund||0)+" Mio. · Mitglieder: "+(names.length?names.join(", "):"keine")),
+        h("div",{class:"row",style:"margin-top:6px"},...btns));
+    }):[h("p",{class:"muted"},"Noch keine Organisationen.")]));
+  });
+  return box;
+}
+function orgView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const intro=h("div",{class:"box"},h("h2",{},"Internationale Organisationen"),h("p",{class:"muted"},"Organisationen lösen gemeinsame Probleme: Friedensmissionen, humanitäre Hilfe, Vermittlung und Wiederaufbau. Mitglieder zahlen in einen gemeinsamen Fonds ein. Pro 10 Mio. Beitrag gibt es 1 Welt-Ehrenpunkt, und je 5 Ehrenpunkte bringen +1 Einfluss pro Runde."));
+  if(gm){
+    const pl=h("div",{style:"display:grid;gap:12px"});
+    reg(()=>{
+      const ps=projAll().filter(p=>p.status=="pending"||p.status=="approved");
+      pl.replaceChildren(...(ps.length?ps.map(p=>{
+        const o=(W.orgs||{})[p.org],btns=p.status=="pending"?[
+          dbtn("Genehmigen",()=>{if(!o||(o.fund||0)<p.cost)return say("Der Fonds reicht nicht ("+(o?o.fund||0:0)+" Mio.).");run(()=>updateDoc(ref(),{["projects."+p.id+".status"]:"approved",["orgs."+o.id+".fund"]:o.fund-p.cost}))}),
+          dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["projects."+p.id+".status"]:"declined"})),1)]
+          :[dbtn("Abschließen (+3 Ehrenpunkte für alle Mitglieder)",()=>{
+            const u={["projects."+p.id+".status"]:"done"};
+            if(o)for(const id of Object.keys(o.members||{})){const st=(W.stats||{})[id];if(st)u["stats."+id+".honor"]=(st.honor||0)+3}
+            run(()=>updateDoc(ref(),u));
+          })];
+        return h("div",{class:"item"},h("b",{},p.title+" · "+p.cost+" Mio."),p.text?h("p",{},p.text):null,h("small",{class:"muted"},p.orgName+" · von "+p.byName+" · "+PS[p.status]+(o?" · Fonds "+(o.fund||0)+" Mio.":"")),h("div",{class:"row",style:"margin-top:6px"},...btns));
+      }):[h("p",{class:"muted"},"Keine offenen Projekte.")]));
+    });
+    return[intro,h("div",{class:"box"},h("h2",{},"Projekte"),pl),orgList(true),orgForm("gm","Weltgemeinschaft",false)];
+  }
+  const sel=h("select",{}),amt=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."}),pt=h("input",{maxlength:"40",placeholder:"Titel des Projekts"}),pc=h("input",{type:"number",min:"1",placeholder:"Kosten in Mio. (aus dem Fonds)"}),px=h("textarea",{style:"min-height:70px",placeholder:"Was soll das Projekt bewirken?"});
+  reg(()=>{
+    const mine=orgsAll().filter(o=>(o.members||{})[uid]),sig=mine.map(o=>o.id+":"+(o.fund||0)).join(",");
+    if(sel.dataset.sig!=sig){const v=sel.value;sel.replaceChildren(...mine.map(o=>h("option",{value:o.id},(OG[o.type]?OG[o.type].i+" ":"")+o.name+" · Fonds "+(o.fund||0)+" Mio.")));sel.dataset.sig=sig;if(v&&mine.some(o=>o.id==v))sel.value=v}
+  });
+  const need=()=>{
+    if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return null}
+    const o=(W.orgs||{})[sel.value];if(!o||!(o.members||{})[uid]){say("Tritt zuerst einer Organisation bei.");return null}
+    return o;
+  };
+  const dep=h("button",{class:"btn",type:"button",onclick:()=>{
+    const o=need();if(!o)return;
+    const a=Math.floor(Number(amt.value)),t=myStats(uid);
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>t.money)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+    run(async()=>{await updateDoc(ref(),{["orgs."+o.id+".fund"]:(o.fund||0)+a,["orgs."+o.id+".contrib."+uid]:((o.contrib||{})[uid]||0)+a,["stats."+uid+".money"]:t.money-a,["stats."+uid+".honor"]:(t.honor||0)+Math.floor(a/10)});amt.value=""});
+  }},"Einzahlen");
+  const pr=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const o=need();if(!o)return;
+    const c=Math.floor(Number(pc.value)),ti=pt.value.trim();
+    if(!ti)return say("Gib dem Projekt einen Titel.");
+    if(!(c>0))return say("Gib die Kosten ab 1 ein.");
+    const id=newId();
+    run(async()=>{await updateDoc(ref(),{["projects."+id]:{id,org:o.id,orgName:o.name,title:ti,text:px.value.trim(),cost:c,by:uid,byName:me.country||me.name,status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});pt.value="";pc.value="";px.value=""});
+  }},"Projekt vorschlagen");
+  const pl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const mineIds=new Set(orgsAll().filter(o=>(o.members||{})[uid]).map(o=>o.id)),ps=projAll().filter(p=>mineIds.has(p.org));
+    pl.replaceChildren(...(ps.length?ps.map(p=>h("div",{class:"item"},h("b",{},p.title+" · "+p.cost+" Mio."),h("small",{class:"muted"},p.orgName+" · "+PS[p.status]+" · "+fmtT(p.ts)))):[h("p",{class:"muted"},"Noch keine Projekte.")]));
+  });
+  return[intro,
+    h("div",{class:"box"},h("h2",{},"Meine Organisationen"),h("label",{},"Organisation",sel),h("label",{},"Beitrag zum Fonds",amt),h("div",{class:"row"},dep),
+      h("h2",{style:"margin-top:8px"},"Projekt vorschlagen"),h("label",{},"Titel",pt),h("label",{},"Kosten",pc),h("label",{},"Beschreibung",px),h("div",{class:"row"},pr),h("p",{class:"muted"},"Der Spielleiter genehmigt Projekte, wenn der Fonds reicht. Nach erfolgreichem Abschluss bekommen alle Mitglieder 3 Ehrenpunkte.")),
+    orgList(false),h("div",{class:"box"},h("h2",{},"Projekte deiner Organisationen"),pl),orgForm(uid,me.country||me.name,true)];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -705,7 +807,7 @@ function evalView(){
       const avail=st.money+Math.round(st.income*(sk=="wir"?1.25:1)),interest=Math.round(st.debt*0.1),pay=Math.min(avail,interest);
       st.money=avail-pay;
       if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
-      st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1);
+      st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1)+Math.floor((st.honor||0)/5);
       if(pen[id])st.influence=Math.max(0,st.influence-pen[id]);
       u["stats."+id]=st;
     }
