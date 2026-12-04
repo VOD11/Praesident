@@ -180,7 +180,7 @@ const BON={
  wir:"Fähigkeit Wirtschaft: Deine Einnahmen sind jede Runde 25 % höher.",
  tec:"Fähigkeit Technologie: Du sammelst pro Runde 3 statt 2 Forschungspunkte, und Forschungs-Investitionen wirken 50 % stärker.",
  dip:"Fähigkeit Diplomatie: Dein Einfluss wächst pro Runde um 2 statt 1.",
- geh:"Fähigkeit Geheimdienst: Geheimdienstaktionen sind effektiver (wirkt, sobald es Aktionen gibt)."
+ geh:"Fähigkeit Geheimdienst: Deine Geheimdienst-Missionen haben 15 % mehr Erfolgschance."
 };
 const $=s=>document.querySelector(s);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
@@ -218,8 +218,8 @@ function render(){
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
-  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":"");
-  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["news","Weltnews"],["land","Länder"]];
+  const tu=totalUnread(),cl="💬 Chat"+(tu?" ("+tu+")":""),od=openDeals(),dl="📜 Abkommen"+(od?" ("+od+")":""),pb=pendingLoans(),bl="🏦 Weltbank"+(pb?" ("+pb+")":""),po=pendingOps(),yl="🕵️ Geheimdienst"+(po?" ("+po+")":"");
+  const tabs=gm?[["eval","Auswertung"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["news","Weltnews"],["land","Länder"]]:[["mine","Mein Land"],["chat",cl],["deals",dl],["bank",bl],["spy",yl],["news","Weltnews"],["land","Länder"]];
   if(!tabs.some(t=>t[0]==tab))tab=tabs[0][0];
   $("#tabs").replaceChildren(...tabs.map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n)));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
@@ -232,6 +232,7 @@ function build(){
   if(tab=="chat")return chatView();
   if(tab=="deals")return dealsView();
   if(tab=="bank")return bankView();
+  if(tab=="spy")return spyView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm)return lobby?gmLobby():evalView();
@@ -548,6 +549,67 @@ function bankGM(){
   return[h("div",{class:"box"},h("h2",{},"Weltbank: Kreditanträge"),list),h("div",{class:"box"},h("h2",{},"Konten der Länder"),al),h("div",{class:"box"},h("h2",{},"Laufende Investitionen"),il)];
 }
 
+const OT={
+ eco:{i:"💰",n:"Wirtschaft ausspähen",cost:10,mod:0,txt:"Staatskasse, Schulden und Einnahmen des Ziels"},
+ mil:{i:"🪖",n:"Militär ausspähen",cost:10,mod:0,txt:"Militär und Stabilität des Ziels"},
+ deals:{i:"📜",n:"Abkommen ausspähen",cost:10,mod:0,txt:"Aktive Abkommen des Ziels"},
+ all:{i:"🔍",n:"Vollständige Aufklärung",cost:25,mod:-0.15,txt:"Alle Werte des Ziels"}
+};
+const opChance=(intel,sk,type)=>Math.min(0.95,Math.max(0.1,0.45+0.04*(intel||0)+(sk=="geh"?0.15:0)+OT[type].mod));
+const pendingOps=()=>W&&uid&&W.gm==uid?Object.values(W.ops||{}).filter(o=>o.status=="pending").length:0;
+function opReport(op){
+  const t=myStats(op.target),L=[],f=k=>{const x=STAT.find(z=>z.k==k);return x.i+" "+x.n+": "+(t[k]??0)+(x.u?" "+x.u:"")};
+  if(op.type=="eco")L.push(f("money"),f("debt"),f("income"));
+  if(op.type=="mil")L.push(f("military"),f("stability"));
+  if(op.type=="all")STAT.forEach(x=>L.push(f(x.k)));
+  if(op.type=="deals"){
+    const ds=Object.values(W.deals||{}).filter(d=>d.status=="active"&&(d.from==op.target||d.to==op.target));
+    L.push(...(ds.length?ds.map(d=>dtName(d.type)+": "+d.fromName+" ↔ "+d.toName):["Keine aktiven Abkommen."]));
+  }
+  return L;
+}
+function opItem(o,who){
+  const t=OT[o.type]||{i:"🕵️",n:o.type},st={pending:"läuft, Ergebnis nach Rundenende",success:"erfolgreich",failed:"fehlgeschlagen: Agenten wurden entdeckt (−3 Einfluss)"}[o.status];
+  return h("div",{class:"item"},h("b",{},t.i+" "+t.n+" · "+(who?o.fromName+" → "+o.toName:o.toName)),
+    h("small",{class:"muted"},fmtT(o.ts)+" · Runde "+o.round+" · "+st),
+    o.status=="success"&&o.report?h("p",{},o.report.join("\n")):null);
+}
+function spyView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  if(gm){
+    const l=h("div",{style:"display:grid;gap:12px"});
+    reg(()=>{const a=Object.values(W.ops||{}).sort((x,y)=>y.ts-x.ts);l.replaceChildren(...(a.length?a.map(o=>opItem(o,true)):[h("p",{class:"muted"},"Noch keine Missionen.")]))});
+    return[h("div",{class:"box"},h("h2",{},"Geheimdienst-Missionen"),h("p",{class:"muted"},"Missionen werden beim Abschluss der Runde automatisch ausgewürfelt. Du siehst hier alle."),l)];
+  }
+  const sk=me.skill;
+  const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
+  const ty=h("select",{},...Object.entries(OT).map(([k,v])=>h("option",{value:k},v.i+" "+v.n+" · "+v.cost+" Mio.")));
+  const info=h("p",{class:"muted"});
+  const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+OT[ty.value].txt+". Das Ergebnis kommt am Ende der Runde."};
+  ty.onchange=upd;reg(upd);
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
+    const c=contacts().find(x=>x.id==tg.value),o=OT[ty.value],t=myStats(uid);
+    if(!c)return say("Wähle ein Ziel.");
+    if(t.money<o.cost)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+    if(Object.values(W.ops||{}).filter(x=>x.uid==uid&&x.status=="pending").length>=2)return say("Du hast schon 2 laufende Missionen.");
+    const id=newId();
+    run(()=>updateDoc(ref(),{["ops."+id]:{id,uid,fromName:me.country||me.name,target:c.id,toName:c.name,type:ty.value,cost:o.cost,status:"pending",ts:Date.now(),season:W.season||1,round:W.round},["stats."+uid+".money"]:t.money-o.cost}));
+  }},"Mission starten");
+  const mine=h("div",{style:"display:grid;gap:12px"}),exposed=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const a=Object.values(W.ops||{}).filter(o=>o.uid==uid).sort((x,y)=>y.ts-x.ts);
+    mine.replaceChildren(...(a.length?a.map(o=>opItem(o,false)):[h("p",{class:"muted"},"Noch keine Missionen.")]));
+    const b=Object.values(W.ops||{}).filter(o=>o.target==uid&&o.status=="failed").sort((x,y)=>y.ts-x.ts);
+    exposed.replaceChildren(...(b.length?b.map(o=>h("div",{class:"item",style:"border-color:#a33"},h("b",{},"🚨 "+o.fromName+" hat versucht, dich auszuspähen"),h("small",{class:"muted"},OT[o.type]?OT[o.type].n+" · Runde "+o.round:""))):[h("p",{class:"muted"},"Es wurde keine Spionage gegen dich aufgedeckt.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Mission planen"),h("label",{},"Ziel",tg),h("label",{},"Art der Mission",ty),info,h("div",{class:"row"},go),
+      h("p",{class:"muted"},"Die Kosten werden sofort abgebucht. Scheitert eine Mission, wird sie aufgedeckt: Du verlierst 3 Einfluss, und das Ziel erfährt davon. Mehr Geheimdienst-Wert erhöht die Chance.")),
+    h("div",{class:"box"},h("h2",{},"Deine Berichte"),mine),
+    h("div",{class:"box"},h("h2",{},"Aufgedeckte Spionage gegen dich"),exposed)];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -629,7 +691,14 @@ function evalView(){
   const fin=h("button",{class:"btn",type:"button",onclick:()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
     const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
-    const nr=W.round+1;
+    const nr=W.round+1,pen={};
+    for(const op of Object.values(W.ops||{})){
+      if(op.status!="pending"||!OT[op.type])continue;
+      const t=myStats(op.uid);
+      if(Math.random()<opChance(t.intel,skillOf(op.uid),op.type)){u["ops."+op.id+".status"]="success";u["ops."+op.id+".report"]=opReport(op)}
+      else{u["ops."+op.id+".status"]="failed";pen[op.uid]=(pen[op.uid]||0)+3}
+      u["ops."+op.id+".resolvedRound"]=W.round;
+    }
     for(const[id,st0]of Object.entries(W.stats||{})){
       const sk=skillOf(id),st={...BASE,...st0};
       for(const iv of Object.values(W.invests||{}))if(iv.uid==id&&!iv.done&&iv.matures<=nr&&INV[iv.area]){INV[iv.area].apply(st,sk);u["invests."+iv.id+".done"]=true}
@@ -637,12 +706,13 @@ function evalView(){
       st.money=avail-pay;
       if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
       st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1);
+      if(pen[id])st.influence=Math.max(0,st.influence-pen[id]);
       u["stats."+id]=st;
     }
     run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
   return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
-    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder automatisch ihre Rundenerträge."),ta,fin),statsEditor(),seasonBox(),countryList(),dangerBox()];
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin),statsEditor(),seasonBox(),countryList(),dangerBox()];
 }
 
 $("#create").onclick=()=>{
