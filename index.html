@@ -216,7 +216,7 @@ function listen(){
     if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
     ensureStats();
     processReqs();
-    if(W&&ok()){if(!unsubM)watchMsgs();if(!unsubS)watchStats()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];unsubS&&unsubS();unsubS=null;SX={};statsReady=false;msgs=[]}
+    if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[]}
     if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
@@ -224,7 +224,7 @@ function listen(){
     render();
   },e=>say("Verbindungsproblem: "+e.message));
 }
-function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];unsubS&&unsubS();unsubS=null;SX={};statsReady=false;msgs=[];chat=null;W=null;viewKey="";render()}
+function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;W=null;viewKey="";render()}
 
 function render(){
   show();
@@ -268,46 +268,15 @@ function build(){
 
 const skillOf=id=>(W.players[id]&&W.players[id].skill)||((W.npcs.find(n=>n.id==id)||{}).skill);
 let ensuring=false;
-const STATDEL="__DEL__";
-async function wr(u){
-  const wu={},S={},whole={};
-  for(const[k,v]of Object.entries(u)){
-    if(!k.startsWith("stats.")){wu[k]=v;continue}
-    const rest=k.slice(6),i=rest.indexOf("."),id=i<0?rest:rest.slice(0,i);
-    if(i<0){S[id]=v;whole[id]=true;continue}
-    if(S[id]===undefined)S[id]={};
-    if(S[id]!==STATDEL)S[id][rest.slice(i+1)]=v;
-  }
-  const b=writeBatch(db);
-  for(const[id,v]of Object.entries(S)){
-    const d=doc(db,"worlds","main","stats",id);
-    if(v===STATDEL){b.delete(d);wu["honor."+id]=deleteField();continue}
-    if(v.honor!==undefined)wu["honor."+id]=v.honor||0;
-    if(whole[id])b.set(d,v);else b.set(d,v,{merge:true});
-  }
-  if(Object.keys(wu).length)b.update(ref(),wu);
-  await b.commit();
-}
-function watchStats(){
-  unsubS&&unsubS();
-  const er=e=>say("Werte: "+(e.code=="permission-denied"?"Keine Berechtigung (permission-denied).":e.message));
-  const got=()=>{statsReady=true;render();ensureStats();processReqs()};
-  if(W.gm==uid)unsubS=onSnapshot(scol(),sn=>{SX={};sn.docs.forEach(d=>{SX[d.id]=d.data()});got()},er);
-  else unsubS=onSnapshot(doc(db,"worlds","main","stats",uid),sn=>{SX=sn.exists()?{[uid]:sn.data()}:{};got()},er);
-}
 function ensureStats(){
-  if(!W||W.gm!=uid||ensuring||!statsReady)return;
-  const have=SX,u={},rm=new Set();
-  if(W.stats&&Object.keys(W.stats).length){
-    for(const[id,st]of Object.entries(W.stats))if(!have[id])u["stats."+id]={...BASE,...st};
-    u.stats=deleteField();ensuring=true;wr(u).catch(e=>say(e.message)).finally(()=>ensuring=false);return;
-  }
+  if(!W||W.gm!=uid||ensuring)return;
+  const have=W.stats||{},u={},rm=new Set();
   if(!W.reqs)u.reqs={};
   for(const p of Object.values(W.players))if(p.country){const n=W.npcs.find(x=>x.name==p.country);if(n)rm.add(n.id)}
-  if(rm.size){u.npcs=W.npcs.filter(n=>!rm.has(n.id));for(const id of rm)if(have[id])u["stats."+id]=STATDEL}
+  if(rm.size){u.npcs=W.npcs.filter(n=>!rm.has(n.id));for(const id of rm)if(have[id])u["stats."+id]=deleteField()}
   for(const[id,p]of Object.entries(W.players))if(p.country&&!have[id])u["stats."+id]={...BASE};
   for(const n of W.npcs)if(!rm.has(n.id)&&!have[n.id])u["stats."+n.id]={...BASE};
-  if(Object.keys(u).length){ensuring=true;wr(u).catch(e=>say(e.message)).finally(()=>ensuring=false)}
+  if(Object.keys(u).length){ensuring=true;updateDoc(ref(),u).catch(e=>say(e.message)).finally(()=>ensuring=false)}
 }
 async function sendReq(t,f,okMsg){
   try{
@@ -317,7 +286,7 @@ async function sendReq(t,f,okMsg){
 }
 let processing=false;
 function processReqs(){
-  if(!W||W.gm!=uid||processing||!statsReady)return;
+  if(!W||W.gm!=uid||processing)return;
   const todo=[];
   for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status=="new")todo.push({pu,rid,r});
   if(!todo.length)return;
@@ -329,7 +298,7 @@ function processReqs(){
     const b="reqs."+pu+"."+rid,fail=m=>{u[b+".status"]="failed";u[b+".msg"]=m},done=m=>{u[b+".status"]="done";u[b+".msg"]=m||""};
     const p=W.players[pu],a=Math.floor(Number(r.amount));
     if(!p){fail("Du bist in dieser Welt nicht angemeldet.");continue}
-    if(!noStats.includes(r.t)&&!SX[pu]){fail("Deine Werte wurden noch nicht angelegt.");continue}
+    if(!noStats.includes(r.t)&&!(W.stats||{})[pu]){fail("Deine Werte wurden noch nicht angelegt.");continue}
     if(r.t=="repay"){
       const t=cur(pu);
       if(!(a>0))fail("Ungültiger Betrag.");else if(a>(t.debt||0))fail("So hoch sind deine Schulden nicht.");else if(a>t.money)fail("Die Staatskasse reicht nicht.");
@@ -365,7 +334,7 @@ function processReqs(){
   }
   for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
   processing=true;
-  wr(u).catch(e=>say("Anfragen: "+e.message)).finally(()=>processing=false);
+  updateDoc(ref(),u).catch(e=>say("Anfragen: "+e.message)).finally(()=>processing=false);
 }
 function reqBox(){
   const l=h("div",{style:"display:grid;gap:8px"}),RT={repay:"Rückzahlung",invest:"Investition",deposit:"Einzahlung in Organisation",spy:"Geheimdienst-Mission",org_create:"Organisation gründen",org_join:"Organisation beitreten",org_leave:"Organisation verlassen",release:"Gebiet aufgeben"};
@@ -378,14 +347,14 @@ function reqBox(){
 function statGrid(id){
   const g=h("div",{class:"stats"});
   reg(()=>{
-    const st=SX[id];
+    const st=(W.stats||{})[id];
     g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("span",{},x.i+" "+x.n),h("b",{},(st[x.k]??0)+(x.u?" "+x.u:"")))):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
   });
   return g;
 }
 const adj=(id,k,d)=>{
-  const v=(SX[id]||{})[k]||0,n=k=="stability"?Math.min(100,Math.max(0,v+d)):Math.max(0,v+d);
-  run(()=>wr({["stats."+id+"."+k]:n}));
+  const v=((W.stats||{})[id]||{})[k]||0,n=k=="stability"?Math.min(100,Math.max(0,v+d)):Math.max(0,v+d);
+  run(()=>updateDoc(ref(),{["stats."+id+"."+k]:n}));
 };
 const openIds=new Set();
 function statsEditor(){
@@ -393,7 +362,7 @@ function statsEditor(){
   const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen sowie Forschungs- und Einfluss-Punkte. Zinsen (10 % der Schulden) werden abgezogen, und fällige Investitionen wirken. Hier korrigierst du Werte nach deiner Auswertung."),q,list);
   const fill=(d,id)=>{
     d.querySelectorAll(".srow,.nostat").forEach(e=>e.remove());
-    const st=SX[id];
+    const st=(W.stats||{})[id];
     if(!st){d.append(h("p",{class:"muted nostat"},"Werte werden angelegt ..."));return}
     for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+(st[x.k]??0)),h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
   };
@@ -429,8 +398,6 @@ function countryList(){
 const landView=()=>[countryList(),worldDeals(),honorBoard()];
 
 let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
-let SX={},unsubS=null,statsReady=false;
-const scol=()=>collection(db,"worlds","main","stats");
 const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const mcol=()=>collection(db,"worlds","main","messages");
 const pcol=()=>collection(db,"worlds","main","public");
@@ -614,7 +581,7 @@ const INV={
  geh:{i:"🕵️",n:"Geheimdienst",cost:40,txt:"+4 Geheimdienst",apply:s=>{s.intel+=4}}
 };
 const invCost=(a,sk)=>a=="mil"&&sk=="mil"?Math.round(INV[a].cost*0.75):INV[a].cost;
-const myStats=id=>({...BASE,...(SX[id]||{})});
+const myStats=id=>({...BASE,...((W.stats||{})[id]||{})});
 const freeCredit=st=>Math.max(0,st.income*5-(st.debt||0));
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pendingLoans=()=>W&&uid&&W.gm==uid?Object.values(W.loans||{}).filter(l=>l.status=="pending").length:0;
@@ -625,7 +592,7 @@ function bankView(){
   return gm?bankGM():bankPlayer(me);
 }
 function bankPlayer(me){
-  const sk=me.skill,noStats=()=>{if(!(SX[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return true}};
+  const sk=me.skill,noStats=()=>{if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return true}};
   const g=h("div",{class:"stats"});
   reg(()=>{const t=myStats(uid);g.replaceChildren(...[["💰 Staatskasse",t.money+" Mio."],["🏦 Schulden",(t.debt||0)+" Mio."],["📈 Einnahmen pro Runde",t.income+" Mio."],["🧾 Freier Kreditrahmen",freeCredit(t)+" Mio."]].map(([a,b])=>h("div",{class:"stat"},h("span",{},a),h("b",{},b))))});
   const amt=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."}),why=h("textarea",{style:"min-height:70px",placeholder:"Wofür brauchst du den Kredit?"});
@@ -680,10 +647,10 @@ function bankGM(){
       return h("div",{class:"item"},h("b",{},l.name+": "+l.amount+" Mio."),l.purpose?h("p",{},l.purpose):null,
         h("small",{class:"muted"},"Staatskasse "+t.money+" · Schulden "+(t.debt||0)+" · Einnahmen "+t.income+" · freier Rahmen "+freeCredit(t)),
         h("div",{class:"row",style:"margin-top:6px"},
-          dbtn("Genehmigen",()=>run(()=>wr({["loans."+l.id+".status"]:"approved",["stats."+l.uid+".money"]:t.money+l.amount,["stats."+l.uid+".debt"]:(t.debt||0)+l.amount}))),
+          dbtn("Genehmigen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"approved",["stats."+l.uid+".money"]:t.money+l.amount,["stats."+l.uid+".debt"]:(t.debt||0)+l.amount}))),
           dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"declined"})),1)));
     }):[h("p",{class:"muted"},"Keine offenen Anträge.")]));
-    const rows=Object.entries(W.players).filter(([id,p])=>p.country&&SX[id]).map(([id,p])=>{const t=myStats(id);return h("div",{class:"item"},h("b",{},cname(p.country)),"💰 "+t.money+" · 🏦 "+(t.debt||0)+" · 📈 "+t.income+" · 🔬 "+t.research)});
+    const rows=Object.entries(W.players).filter(([id,p])=>p.country&&(W.stats||{})[id]).map(([id,p])=>{const t=myStats(id);return h("div",{class:"item"},h("b",{},cname(p.country)),"💰 "+t.money+" · 🏦 "+(t.debt||0)+" · 📈 "+t.income+" · 🔬 "+t.research)});
     al.replaceChildren(...(rows.length?rows:[h("p",{class:"muted"},"Noch keine Konten.")]));
     const run2=Object.values(W.invests||{}).filter(v=>!v.done&&INV[v.area]).sort((a,b)=>a.matures-b.matures).map(v=>h("div",{class:"item"},h("b",{},INV[v.area].i+" "+INV[v.area].n+" · "+((W.players[v.uid]||{}).country||"?")),h("small",{class:"muted"},v.cost+" Mio. · wirkt ab Runde "+v.matures)));
     il.replaceChildren(...(run2.length?run2:[h("p",{class:"muted"},"Keine laufenden Investitionen.")]));
@@ -731,7 +698,7 @@ function spyView(){
   const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+(OT[ty.value]||OT.eco).txt+". Das Ergebnis kommt am Ende der Runde."};
   ty.onchange=upd;reg(upd);
   const go=h("button",{class:"btn",type:"button",onclick:()=>{
-    if(!(SX[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
+    if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
     const c=contacts().find(x=>x.id==tg.value),o=OT[ty.value],t=myStats(uid);
     if(!c)return say("Wähle ein Ziel.");
     if(t.money<o.cost)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
@@ -761,7 +728,7 @@ function honorBoard(){
   const box=h("div",{class:"box"},h("h2",{},"Welt-Ehrenrangliste")),l=h("div",{style:"display:grid;gap:8px"});
   box.append(l);
   reg(()=>{
-    const hv=id=>(W.honor||{})[id]||0;
+    const hv=id=>((W.stats||{})[id]||{}).honor||0;
     const rows=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({n:cname(p.country),h:hv(id)})),...W.npcs.map(n=>({n:cname(n.name)+" (NPC)",h:hv(n.id)}))].sort((a,b)=>b.h-a.h);
     l.replaceChildren(...(rows.length?rows.map((r,i)=>h("div",{class:"item"},h("b",{},(i+1)+". "+r.n),"🏅 "+r.h+" Ehrenpunkte")):[h("p",{class:"muted"},"Noch keine Länder.")]));
   });
@@ -814,8 +781,8 @@ function orgView(){
           dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["projects."+p.id+".status"]:"declined"})),1)]
           :[dbtn("Abschließen (+3 Ehrenpunkte für alle Mitglieder)",()=>{
             const u={["projects."+p.id+".status"]:"done"};
-            if(o)for(const id of Object.keys(o.members||{})){const st=SX[id];if(st)u["stats."+id+".honor"]=(st.honor||0)+3}
-            run(()=>wr(u));
+            if(o)for(const id of Object.keys(o.members||{})){const st=(W.stats||{})[id];if(st)u["stats."+id+".honor"]=(st.honor||0)+3}
+            run(()=>updateDoc(ref(),u));
           })];
         return h("div",{class:"item"},h("b",{},p.title+" · "+p.cost+" Mio."),p.text?h("p",{},p.text):null,h("small",{class:"muted"},p.orgName+" · von "+p.byName+" · "+PS[p.status]+(o?" · Fonds "+(o.fund||0)+" Mio.":"")),h("div",{class:"row",style:"margin-top:6px"},...btns));
       }):[h("p",{class:"muted"},"Keine offenen Projekte.")]));
@@ -828,7 +795,7 @@ function orgView(){
     if(sel.dataset.sig!=sig){const v=sel.value;sel.replaceChildren(...mine.map(o=>h("option",{value:o.id},(OG[o.type]?OG[o.type].i+" ":"")+o.name+" · Fonds "+(o.fund||0)+" Mio.")));sel.dataset.sig=sig;if(v&&mine.some(o=>o.id==v))sel.value=v}
   });
   const need=()=>{
-    if(!(SX[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return null}
+    if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return null}
     const o=(W.orgs||{})[sel.value];if(!o||!(o.members||{})[uid]){say("Tritt zuerst einer Organisation bei.");return null}
     return o;
   };
@@ -983,7 +950,7 @@ function aiPlan(o){
   }
   for(const d of o.loan_decisions||[]){
     const l=(W.loans||{})[d.id];
-    if(!l||l.status!="pending"||!["approved","declined"].includes(d.decision)||!SX[l.uid]){bad("Kredit");continue}
+    if(!l||l.status!="pending"||!["approved","declined"].includes(d.decision)||!(W.stats||{})[l.uid]){bad("Kredit");continue}
     u["loans."+l.id+".status"]=d.decision;
     if(d.decision=="approved"){bump(l.uid,"money",l.amount);bump(l.uid,"debt",l.amount)}
     lines.push("🏦 Kredit "+l.name+" "+l.amount+" Mio.: "+(d.decision=="approved"?"genehmigen":"ablehnen"));
@@ -1006,7 +973,7 @@ function aiPlan(o){
   }
   for(const c of o.stat_changes||[]){
     const dl=Number(c.delta);
-    if(!SX[c.id]||!keys.includes(c.field)||!isFinite(dl)||dl===0){bad("Wertänderung");continue}
+    if(!(W.stats||{})[c.id]||!keys.includes(c.field)||!isFinite(dl)||dl===0){bad("Wertänderung");continue}
     const d=Math.max(-50,Math.min(50,Math.round(dl)));bump(c.id,c.field,d);
     const x=STAT.find(z=>z.k==c.field);lines.push(x.i+" "+nmOf(c.id)+": "+x.n+" "+(d>0?"+":"")+d+(c.reason?" ("+String(c.reason).slice(0,60)+")":""));
   }
@@ -1024,7 +991,7 @@ function aiView(){
   const apply=h("button",{class:"btn",type:"button",disabled:"",onclick:async()=>{
     if(!plan)return;
     try{
-      if(Object.keys(plan.u).length)await wr(plan.u);
+      if(Object.keys(plan.u).length)await updateDoc(ref(),plan.u);
       for(const m of plan.msgs)await addDoc(mcol(),{public:false,parties:[m.npc,m.to],fromId:m.npc,fromName:nmOf(m.npc),toName:nmOf(m.to),text:m.text,ts:Date.now(),season:W.season||1,round:W.round});
       if(plan.news)draft.news=plan.news;
       plan=null;apply.disabled=true;inp.value="";prev.replaceChildren(h("p",{class:"muted"},"Übernommen."));
@@ -1105,7 +1072,7 @@ function dangerBox(){
     h("p",{class:"muted"},"Beendet die Welt für alle. Länder, Werte und Weltnews werden gelöscht. Danach kannst du eine neue Welt starten."),
     h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
       if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(async()=>{
-        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs,...(await getDocs(scol())).docs]};let b=writeBatch(db),n=0;
+        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs]};let b=writeBatch(db),n=0;
         for(const d of sn.docs){b.delete(d.ref);if(++n%400==0){await b.commit();b=writeBatch(db)}}
         await b.commit();await deleteDoc(ref());
       });
@@ -1161,7 +1128,7 @@ function evalView(){
       else{u["ops."+op.id+".status"]="failed";pen[op.uid]=(pen[op.uid]||0)+3}
       u["ops."+op.id+".resolvedRound"]=W.round;
     }
-    for(const[id,st0]of Object.entriesSX){
+    for(const[id,st0]of Object.entries(W.stats||{})){
       const sk=skillOf(id),st={...BASE,...st0};
       for(const iv of Object.values(W.invests||{}))if(iv.uid==id&&!iv.done&&iv.matures<=nr&&INV[iv.area]){INV[iv.area].apply(st,sk);u["invests."+iv.id+".done"]=true}
       const avail=st.money+Math.round(st.income*(sk=="wir"?1.25:1)),interest=Math.round(st.debt*0.1),pay=Math.min(avail,interest);
@@ -1172,7 +1139,7 @@ function evalView(){
       for(const r of Object.values(W.regions||{}))if(r.owner==id&&RG[r.kind]&&RG[r.kind].tick)RG[r.kind].tick(st);
       u["stats."+id]=st;
     }
-    run(async()=>{await wr(u);draft.news="";ta.value=""});
+    run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
   }},"Runde abschließen und Weltnews veröffentlichen");
   return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
     h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin)];
@@ -1268,7 +1235,7 @@ function adminWatch(){
     const rem=u=>{if(!confirm("Account von "+u.name+" wirklich entfernen? Der Spieler wird auch aus der Welt gelöscht."))return;
       run(async()=>{
         await updateDoc(doc(db,"users",u.id),{status:"removed"});
-        if(W&&W.players&&W.players[u.id])await wr({["players."+u.id]:deleteField(),["stats."+u.id]:STATDEL,["actions."+u.id]:deleteField()});
+        if(W&&W.players&&W.players[u.id])await updateDoc(ref(),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()});
       })};
     const btns=u=>u.status=="approved"?[b("Sperren",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
       :u.status=="pending"?[b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
@@ -1281,7 +1248,7 @@ function adminWatch(){
 }
 
 onAuthStateChanged(auth,u=>{
-  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];unsubS&&unsubS();unsubS=null;SX={};statsReady=false;msgs=[];chat=null;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
   unsubU=onSnapshot(doc(db,"users",uid),s=>{
