@@ -215,6 +215,7 @@ function listen(){
     W=s.exists()?s.data():null;
     if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
     ensureStats();
+    processReqs();
     if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[]}
     if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
       joining=true;
@@ -269,10 +270,79 @@ const skillOf=id=>(W.players[id]&&W.players[id].skill)||((W.npcs.find(n=>n.id==i
 let ensuring=false;
 function ensureStats(){
   if(!W||W.gm!=uid||ensuring)return;
-  const have=W.stats||{},u={};
+  const have=W.stats||{},u={},rm=new Set();
+  if(!W.reqs)u.reqs={};
+  for(const p of Object.values(W.players))if(p.country){const n=W.npcs.find(x=>x.name==p.country);if(n)rm.add(n.id)}
+  if(rm.size){u.npcs=W.npcs.filter(n=>!rm.has(n.id));for(const id of rm)if(have[id])u["stats."+id]=deleteField()}
   for(const[id,p]of Object.entries(W.players))if(p.country&&!have[id])u["stats."+id]={...BASE};
-  for(const n of W.npcs)if(!have[n.id])u["stats."+n.id]={...BASE};
+  for(const n of W.npcs)if(!rm.has(n.id)&&!have[n.id])u["stats."+n.id]={...BASE};
   if(Object.keys(u).length){ensuring=true;updateDoc(ref(),u).catch(e=>say(e.message)).finally(()=>ensuring=false)}
+}
+async function sendReq(t,f,okMsg){
+  try{
+    await updateDoc(ref(),{["reqs."+uid+"."+newId()]:{t,...f,status:"new",ts:Date.now()}});
+    say(okMsg||"Anfrage gesendet. Sie wird verbucht, sobald der Spielleiter online ist.");
+  }catch(e){say(AE[e.code]||e.message)}
+}
+let processing=false;
+function processReqs(){
+  if(!W||W.gm!=uid||processing)return;
+  const todo=[];
+  for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status=="new")todo.push({pu,rid,r});
+  if(!todo.length)return;
+  const u={},acc={},chg={},fund={},contrib={},ops={};
+  const cur=id=>acc[id]||(acc[id]=myStats(id));
+  const bump=(id,f,d)=>{const t=cur(id),v=(t[f]||0)+d;t[f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v);(chg[id]=chg[id]||new Set()).add(f)};
+  const noStats=["org_create","org_join","org_leave","release"];
+  for(const{pu,rid,r}of todo){
+    const b="reqs."+pu+"."+rid,fail=m=>{u[b+".status"]="failed";u[b+".msg"]=m},done=m=>{u[b+".status"]="done";u[b+".msg"]=m||""};
+    const p=W.players[pu],a=Math.floor(Number(r.amount));
+    if(!p){fail("Du bist in dieser Welt nicht angemeldet.");continue}
+    if(!noStats.includes(r.t)&&!(W.stats||{})[pu]){fail("Deine Werte wurden noch nicht angelegt.");continue}
+    if(r.t=="repay"){
+      const t=cur(pu);
+      if(!(a>0))fail("Ungültiger Betrag.");else if(a>(t.debt||0))fail("So hoch sind deine Schulden nicht.");else if(a>t.money)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-a);bump(pu,"debt",-a);done(a+" Mio. zurückgezahlt.")}
+    }else if(r.t=="invest"){
+      const iv=INV[r.area];
+      if(!iv)fail("Unbekannter Bereich.");
+      else{const c=invCost(r.area,p.skill);if(cur(pu).money<c)fail("Die Staatskasse reicht nicht.");else{bump(pu,"money",-c);const id=newId();u["invests."+id]={id,uid:pu,area:r.area,cost:c,round:W.round,matures:W.round+2,done:false,ts:Date.now()};done(iv.n+": "+c+" Mio. investiert.")}}
+    }else if(r.t=="deposit"){
+      const o=(W.orgs||{})[r.org];
+      if(!o||!(o.members||{})[pu])fail("Du bist kein Mitglied dieser Organisation.");else if(!(a>0))fail("Ungültiger Betrag.");else if(a>cur(pu).money)fail("Die Staatskasse reicht nicht.");
+      else{
+        const f=fund[o.id]??(o.fund||0),k=o.id+"|"+pu,c=(contrib[k]??((o.contrib||{})[pu]||0))+a;
+        fund[o.id]=f+a;contrib[k]=c;u["orgs."+o.id+".fund"]=f+a;u["orgs."+o.id+".contrib."+pu]=c;
+        bump(pu,"money",-a);bump(pu,"honor",Math.floor(a/10));done(a+" Mio. eingezahlt.");
+      }
+    }else if(r.t=="spy"){
+      const o=OT[r.mission],tg=(W.players[r.target]&&W.players[r.target].country)?true:W.npcs.some(n=>n.id==r.target);
+      const pend=Object.values(W.ops||{}).filter(x=>x.uid==pu&&x.status=="pending").length+(ops[pu]||0);
+      if(!o||!tg||r.target==pu)fail("Ungültiges Ziel oder ungültige Mission.");else if(pend>=2)fail("Du hast schon 2 laufende Missionen.");else if(cur(pu).money<o.cost)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-o.cost);ops[pu]=(ops[pu]||0)+1;const id=newId();u["ops."+id]={id,uid:pu,fromName:mn(p),target:r.target,toName:nmOf(r.target),type:r.mission,cost:o.cost,status:"pending",ts:Date.now(),season:W.season||1,round:W.round};done("Mission gestartet.")}
+    }else if(r.t=="org_create"){
+      const n=String(r.name||"").trim().slice(0,40);
+      if(!n||!OG[r.otype])fail("Ungültige Angaben.");
+      else{const id=newId();u["orgs."+id]={id,name:n,type:r.otype,customType:String(r.customType||"").slice(0,60),desc:String(r.desc||"").slice(0,300),founder:pu,founderName:mn(p),members:{[pu]:mn(p)},contrib:{},fund:0,ts:Date.now()};done("Organisation gegründet.")}
+    }else if(r.t=="org_join"){
+      const o=(W.orgs||{})[r.org];if(!o)fail("Die Organisation gibt es nicht.");else{u["orgs."+o.id+".members."+pu]=mn(p);done("Beigetreten.")}
+    }else if(r.t=="org_leave"){
+      const o=(W.orgs||{})[r.org];if(!o)fail("Die Organisation gibt es nicht.");else{u["orgs."+o.id+".members."+pu]=deleteField();done("Ausgetreten.")}
+    }else if(r.t=="release"){
+      const g=(W.regions||{})[r.region];if(!g||g.owner!=pu)fail("Das Gebiet gehört dir nicht.");else{u["regions."+g.id+".owner"]=null;done("Gebiet aufgegeben.")}
+    }else fail("Unbekannte Anfrage.");
+  }
+  for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
+  processing=true;
+  updateDoc(ref(),u).catch(e=>say("Anfragen: "+e.message)).finally(()=>processing=false);
+}
+function reqBox(){
+  const l=h("div",{style:"display:grid;gap:8px"}),RT={repay:"Rückzahlung",invest:"Investition",deposit:"Einzahlung in Organisation",spy:"Geheimdienst-Mission",org_create:"Organisation gründen",org_join:"Organisation beitreten",org_leave:"Organisation verlassen",release:"Gebiet aufgeben"};
+  reg(()=>{
+    const rs=Object.values((W.reqs||{})[uid]||{}).filter(Boolean).sort((a,b)=>b.ts-a.ts).slice(0,8);
+    l.replaceChildren(...(rs.length?rs.map(r=>h("div",{class:"item",style:"border-color:"+(r.status=="failed"?"#a33":r.status=="done"?"var(--teal)":"var(--amber)")},h("b",{},RT[r.t]||r.t),h("small",{class:"muted"},fmtT(r.ts)+" · "+({new:"wartet auf den Spielleiter",done:"erledigt",failed:"abgelehnt"}[r.status]||r.status)+(r.msg?" · "+r.msg:"")))):[h("p",{class:"muted"},"Keine Anfragen.")]));
+  });
+  return h("div",{class:"box"},h("h2",{},"Deine Anfragen"),h("p",{class:"muted"},"Einzahlungen, Investitionen, Rückzahlungen und Missionen verbucht der Spielleiter automatisch. Dafür muss sein Browser geöffnet sein."),l);
 }
 function statGrid(id){
   const g=h("div",{class:"stats"});
@@ -542,7 +612,7 @@ function bankPlayer(me){
     if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
     if(a>(t.debt||0))return say("So hoch sind deine Schulden nicht ("+(t.debt||0)+" Mio.).");
     if(a>t.money)return say("Dafür reicht deine Staatskasse nicht.");
-    run(async()=>{await updateDoc(ref(),{["stats."+uid+".money"]:t.money-a,["stats."+uid+".debt"]:(t.debt||0)-a});rp.value=""});
+    sendReq("repay",{amount:a});rp.value="";
   }},"Zurückzahlen");
   const inv=h("div",{class:"box"},h("h2",{},"Investieren"),h("p",{class:"muted"},"Das Geld wird sofort abgebucht, die Wirkung kommt nach 2 Runden."));
   for(const[k,v]of Object.entries(INV)){
@@ -552,7 +622,7 @@ function bankPlayer(me){
       const t=myStats(uid);
       if(t.money<c)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
       const id=newId();
-      run(()=>updateDoc(ref(),{["invests."+id]:{id,uid,area:k,cost:c,round:W.round,matures:W.round+2,done:false,ts:Date.now()},["stats."+uid+".money"]:t.money-c}));
+      sendReq("invest",{area:k});
     })));
   }
   const hl=h("div",{style:"display:grid;gap:10px"});
@@ -566,7 +636,7 @@ function bankPlayer(me){
     h("div",{class:"box"},h("h2",{},"Kredit beantragen"),h("label",{},"Betrag",amt),h("label",{},"Verwendungszweck",why),h("div",{class:"row"},ask),h("p",{class:"muted"},"Die Weltbank (der Spielleiter) entscheidet über den Antrag.")),
     h("div",{class:"box"},h("h2",{},"Schulden zurückzahlen"),h("label",{},"Betrag",rp),h("div",{class:"row"},rb)),
     inv,
-    h("div",{class:"box"},h("h2",{},"Deine Kredite und Investitionen"),hl)];
+    h("div",{class:"box"},h("h2",{},"Deine Kredite und Investitionen"),hl),reqBox()];
 }
 function bankGM(){
   const list=h("div",{style:"display:grid;gap:12px"}),al=h("div",{style:"display:grid;gap:8px"}),il=h("div",{style:"display:grid;gap:8px"});
@@ -634,7 +704,7 @@ function spyView(){
     if(t.money<o.cost)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
     if(Object.values(W.ops||{}).filter(x=>x.uid==uid&&x.status=="pending").length>=2)return say("Du hast schon 2 laufende Missionen.");
     const id=newId();
-    run(()=>updateDoc(ref(),{["ops."+id]:{id,uid,fromName:mn(me),target:c.id,toName:c.name,type:ty.value,cost:o.cost,status:"pending",ts:Date.now(),season:W.season||1,round:W.round},["stats."+uid+".money"]:t.money-o.cost}));
+    sendReq("spy",{mission:ty.value,target:c.id});
   }},"Mission starten");
   const mine=h("div",{style:"display:grid;gap:12px"}),exposed=h("div",{style:"display:grid;gap:10px"});
   reg(()=>{
@@ -672,7 +742,8 @@ function orgForm(founder,founderName,joins){
     const n=nm.value.trim();if(!n)return say("Gib der Organisation einen Namen.");
     if(ty.value=="other"&&!ct.value.trim())return say("Beschreibe kurz, was für eine Organisation es ist.");
     const id=newId(),o={id,name:n,type:ty.value,customType:ct.value.trim(),desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
-    run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
+    if(W.gm==uid)run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
+    else{sendReq("org_create",{name:n,otype:ty.value,customType:ct.value.trim(),desc:ds.value.trim()});nm.value="";ds.value="";ct.value=""}
   }},"Organisation gründen");
   return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty,ct),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
 }
@@ -688,7 +759,7 @@ function orgList(gm){
       if(gm){
         btns.push(dbtn("➕ NPC aufnehmen",()=>{const n=W.npcs.find(x=>x.id==npcSel.value);if(!n)return say("Wähle zuerst ein NPC-Land.");run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+n.id]:n.name+" (NPC)"}))}));
         btns.push(dbtn("Auflösen",()=>{if(confirm("Organisation wirklich auflösen?"))run(()=>updateDoc(ref(),{["orgs."+o.id]:deleteField()}))},1));
-      }else btns.push(mem?dbtn("Austreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:deleteField()})),1):dbtn("Beitreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:mn(W.players[uid])}))));
+      }else btns.push(mem?dbtn("Austreten",()=>sendReq("org_leave",{org:o.id}),1):dbtn("Beitreten",()=>sendReq("org_join",{org:o.id})));
       return h("div",{class:"item"},h("b",{},(OG[o.type]?OG[o.type].i+" ":"")+o.name),o.desc?h("p",{},o.desc):null,
         h("small",{class:"muted"},(o.type=="other"?"Anderes: "+(o.customType||"?"):(OG[o.type]?OG[o.type].n:""))+" · gegründet von "+o.founderName+" · Fonds "+(o.fund||0)+" Mio. · Mitglieder: "+(names.length?names.join(", "):"keine")),
         h("div",{class:"row",style:"margin-top:6px"},...btns));
@@ -733,7 +804,7 @@ function orgView(){
     const a=Math.floor(Number(amt.value)),t=myStats(uid);
     if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
     if(a>t.money)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
-    run(async()=>{await updateDoc(ref(),{["orgs."+o.id+".fund"]:(o.fund||0)+a,["orgs."+o.id+".contrib."+uid]:((o.contrib||{})[uid]||0)+a,["stats."+uid+".money"]:t.money-a,["stats."+uid+".honor"]:(t.honor||0)+Math.floor(a/10)});amt.value=""});
+    sendReq("deposit",{org:o.id,amount:a});amt.value="";
   }},"Einzahlen");
   const pr=h("button",{class:"btn alt",type:"button",onclick:()=>{
     const o=need();if(!o)return;
@@ -801,7 +872,7 @@ function mapView(){
     list.replaceChildren(...(rs.length?rs.map(r=>{
       const btns=[];
       if(gm){if(r.owner)btns.push(dbtn("Frei machen",()=>setOwner(r.id,null),1));btns.push(dbtn("Löschen",()=>{if(confirm("Gebiet wirklich löschen?"))run(()=>updateDoc(ref(),{["regions."+r.id]:deleteField()}))},1))}
-      else if(r.owner==uid)btns.push(dbtn("Aufgeben",()=>{if(confirm("Gebiet wirklich aufgeben?"))setOwner(r.id,null)},1));
+      else if(r.owner==uid)btns.push(dbtn("Aufgeben",()=>{if(confirm("Gebiet wirklich aufgeben?"))sendReq("release",{region:r.id})},1));
       else if(!r.owner)btns.push(myClaim(r.id)?h("small",{class:"muted"},"Anspruch angemeldet, der Spielleiter entscheidet."):dbtn("Anspruch anmelden",()=>{
         const id=newId();run(()=>updateDoc(ref(),{["claims."+id]:{id,region:r.id,regionName:r.name,uid,name:mn(me),status:"pending",ts:Date.now()}}));
       }));
@@ -975,8 +1046,6 @@ function setupView(){
       const r0=ref(),w=(await t.get(r0)).data();
       if(Object.entries(w.players).some(([id,p])=>id!=uid&&p.country==pickC))throw Error("Dieses Land hat schon ein anderer Spieler gewählt.");
       const u={["players."+uid+".country"]:pickC,["players."+uid+".skill"]:pickS};
-      const npc=(w.npcs||[]).find(n=>n.name==pickC);
-      if(npc){u.npcs=w.npcs.filter(n=>n.id!=npc.id);u["stats."+npc.id]=deleteField()}
       t.update(r0,u);
     }));
   }},"Land und Talent speichern");
@@ -995,7 +1064,7 @@ function mineView(){
   reg(()=>{const a=W.actions[uid];st.textContent=a?"Eingereicht für Runde "+W.round+". Du kannst sie bis zur Auswertung noch ändern.":"Für diese Runde hast du noch nichts eingereicht."});
   return[h("div",{class:"box"},h("h2",{},cname(me.country)),h("p",{},"Präsident "+me.name+" · "+skName(me.skill)),sk?h("p",{class:"muted"},sk.d):null),
     h("div",{class:"box"},h("h2",{},"Deine Werte"),statGrid(uid),h("p",{class:"muted"},BON[me.skill]||"")),
-    h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),ta,h("div",{class:"row"},save),st)];
+    h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),ta,h("div",{class:"row"},save),st),reqBox()];
 }
 
 function dangerBox(){
@@ -1051,6 +1120,7 @@ function evalView(){
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
     const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
     const nr=W.round+1,pen={};
+    for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status!="new")u["reqs."+pu+"."+rid]=deleteField();
     for(const op of Object.values(W.ops||{})){
       if(op.status!="pending"||!OT[op.type])continue;
       const t=myStats(op.uid);
@@ -1078,7 +1148,7 @@ function evalView(){
 $("#create").onclick=()=>{
   if(!ok()||profile.role!="admin")return say("Nur der Admin kann die Welt erstellen.");
   const sn=parseInt($("#cseason").value)||1;
-  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{}}));
+  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{},reqs:{}}));
 };
 
 let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
