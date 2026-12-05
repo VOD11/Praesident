@@ -55,6 +55,10 @@ ol{padding-left:22px}
 .stat b{font:600 24px "Bodoni Moda",Georgia,serif}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mini{padding:6px 12px}
+.clist{max-height:45vh;overflow:auto;display:grid;gap:6px}
+.cbtn{text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
+.cbtn.on{border-color:var(--amber)}
+.cbtn:disabled{opacity:.45;cursor:not-allowed}
 .log{max-height:50vh;overflow:auto;display:grid;gap:8px;align-content:start}
 .msg2{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:92%}
 .msg2.me{justify-self:end;border-color:var(--amber)}
@@ -168,6 +172,7 @@ const SK=[
 ];
 const skName=k=>{const s=SK.find(x=>x.k==k);return s?s.i+" "+s.n:"keine Fähigkeit"};
 
+const COUNTRIES="Afghanistan|Ägypten|Albanien|Algerien|Andorra|Angola|Antigua und Barbuda|Äquatorialguinea|Argentinien|Armenien|Aserbaidschan|Äthiopien|Australien|Bahamas|Bahrain|Bangladesch|Barbados|Belgien|Belize|Benin|Bhutan|Bolivien|Bosnien und Herzegowina|Botswana|Brasilien|Brunei|Bulgarien|Burkina Faso|Burundi|Chile|China|Costa Rica|Dänemark|Deutschland|Dominica|Dominikanische Republik|Dschibuti|Ecuador|El Salvador|Elfenbeinküste|Eritrea|Estland|Eswatini|Fidschi|Finnland|Frankreich|Gabun|Gambia|Georgien|Ghana|Grenada|Griechenland|Guatemala|Guinea|Guinea-Bissau|Guyana|Haiti|Honduras|Indien|Indonesien|Irak|Iran|Irland|Island|Israel|Italien|Jamaika|Japan|Jemen|Jordanien|Kambodscha|Kamerun|Kanada|Kap Verde|Kasachstan|Katar|Kenia|Kirgisistan|Kiribati|Kolumbien|Komoren|Kongo (Demokratische Republik)|Kongo (Republik)|Kroatien|Kuba|Kuwait|Laos|Lesotho|Lettland|Libanon|Liberia|Libyen|Liechtenstein|Litauen|Luxemburg|Madagaskar|Malawi|Malaysia|Malediven|Mali|Malta|Marokko|Marshallinseln|Mauretanien|Mauritius|Mexiko|Mikronesien|Moldau|Monaco|Mongolei|Montenegro|Mosambik|Myanmar|Namibia|Nauru|Nepal|Neuseeland|Nicaragua|Niederlande|Niger|Nigeria|Nordkorea|Nordmazedonien|Norwegen|Oman|Österreich|Osttimor|Pakistan|Palau|Panama|Papua-Neuguinea|Paraguay|Peru|Philippinen|Polen|Portugal|Ruanda|Rumänien|Russland|Salomonen|Sambia|Samoa|San Marino|São Tomé und Príncipe|Saudi-Arabien|Schweden|Schweiz|Senegal|Serbien|Seychellen|Sierra Leone|Simbabwe|Singapur|Slowakei|Slowenien|Somalia|Spanien|Sri Lanka|St. Kitts und Nevis|St. Lucia|St. Vincent und die Grenadinen|Südafrika|Sudan|Südkorea|Südsudan|Suriname|Syrien|Tadschikistan|Tansania|Thailand|Togo|Tonga|Trinidad und Tobago|Tschad|Tschechien|Tunesien|Türkei|Turkmenistan|Tuvalu|Uganda|Ukraine|Ungarn|Uruguay|Usbekistan|Vanuatu|Vatikanstadt|Venezuela|Vereinigte Arabische Emirate|Vereinigte Staaten|Vereinigtes Königreich|Vietnam|Weißrussland|Zentralafrikanische Republik|Zypern".split("|");
 const STAT=[
  {k:"money",i:"💰",n:"Staatskasse",u:"Mio."},
  {k:"debt",i:"🏦",n:"Schulden",u:"Mio."},
@@ -279,30 +284,39 @@ const adj=(id,k,d)=>{
 };
 const openIds=new Set();
 function statsEditor(){
-  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen sowie Forschungs- und Einfluss-Punkte. Zinsen (10 % der Schulden) werden abgezogen, und fällige Investitionen wirken. Hier korrigierst du Werte nach deiner Auswertung.")),list=h("div",{style:"display:grid;gap:10px"});
-  box.append(list);
-  reg(()=>{
-    const all=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),...W.npcs.map(n=>({id:n.id,name:n.name+" (NPC)",sub:skName(n.skill)}))];
-    list.replaceChildren(...(all.length?all.map(c=>{
-      const st=(W.stats||{})[c.id],d=h("details",{});
-      if(openIds.has(c.id))d.open=true;
-      d.ontoggle=()=>{d.open?openIds.add(c.id):openIds.delete(c.id)};
+  const q=h("input",{placeholder:"Land suchen ...",autocomplete:"off"}),list=h("div",{style:"display:grid;gap:10px"});
+  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen sowie Forschungs- und Einfluss-Punkte. Zinsen (10 % der Schulden) werden abgezogen, und fällige Investitionen wirken. Hier korrigierst du Werte nach deiner Auswertung."),q,list);
+  const fill=(d,id)=>{
+    d.querySelectorAll(".srow,.nostat").forEach(e=>e.remove());
+    const st=(W.stats||{})[id];
+    if(!st){d.append(h("p",{class:"muted nostat"},"Werte werden angelegt ..."));return}
+    for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+(st[x.k]??0)),h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
+  };
+  const draw=()=>{
+    const f=q.value.trim().toLowerCase();
+    const all=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>({id:n.id,name:n.name+" (NPC)",sub:skName(n.skill)}))].filter(c=>!f||c.name.toLowerCase().includes(f));
+    list.replaceChildren(...(all.length?[...all.slice(0,60).map(c=>{
+      const d=h("details",{});
       d.append(h("summary",{},c.name+" · "+c.sub));
-      if(!st){d.append(h("p",{class:"muted"},"Werte werden angelegt ..."));return d}
-      for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+(st[x.k]??0)),
-        h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(c.id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
+      if(openIds.has(c.id)){d.open=true;fill(d,c.id)}
+      d.ontoggle=()=>{if(d.open){openIds.add(c.id);fill(d,c.id)}else openIds.delete(c.id)};
       return d;
-    }):[h("p",{class:"muted"},"Noch keine Länder.")]));
-  });
+    }),...(all.length>60?[h("p",{class:"muted"},"Es werden 60 von "+all.length+" Ländern gezeigt. Nutze die Suche.")]:[])]:[h("p",{class:"muted"},"Keine Länder gefunden.")]));
+  };
+  q.oninput=draw;reg(draw);
   return box;
 }
-
+let npcOpen=false;
 function countryList(){
   const box=h("div",{class:"box"},h("h2",{},"Länder der Welt")),list=h("div",{style:"display:grid;gap:10px"});
   box.append(list);
   reg(()=>{
     const items=Object.values(W.players).map(p=>h("div",{class:"item"},h("b",{},p.country||"(wählt noch ein Land)"),"Präsident "+p.name+" · "+skName(p.skill)));
-    for(const n of W.npcs)items.push(h("div",{class:"item",style:"border-color:var(--amber)"},h("b",{},n.name+" (NPC)"),"Vom Spielleiter gesteuert · "+skName(n.skill)));
+    if(W.npcs.length){
+      const d=h("details",{});if(npcOpen)d.open=true;d.ontoggle=()=>{npcOpen=d.open};
+      d.append(h("summary",{},"NPC-Länder ("+W.npcs.length+")"),h("div",{style:"display:grid;gap:6px;margin-top:8px"},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("div",{class:"item",style:"border-color:var(--amber)"},n.name+" · "+skName(n.skill)))));
+      items.push(d);
+    }
     list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Länder.")]));
   });
   return box;
@@ -329,7 +343,7 @@ function waiting(){
 }
 const contacts=()=>[
   ...Object.entries(W.players).filter(([id,p])=>id!=uid&&p.country).map(([id,p])=>({id,name:p.country,sub:"Präsident "+p.name})),
-  ...W.npcs.map(n=>({id:n.id,name:n.name,sub:"NPC · "+skName(n.skill)}))
+  ...W.npcs.map(n=>({id:n.id,name:n.name,npc:true,sub:"NPC · "+skName(n.skill)}))
 ];
 function thread(a,b,fromName,toName,title,o={}){
   const log=h("div",{class:"log",role:"log"}),ta=h("textarea",{style:"min-height:90px",placeholder:"Deine Nachricht ...",oninput:()=>{draft.msg=ta.value}});
@@ -369,7 +383,7 @@ function gmConvs(){
 function chatList(){
   const items=[{key:"public",label:"🌍 Alle"}];
   if(W.gm==uid)items.push(...gmConvs().map(c=>({key:c.key,label:"🔒 "+c.title})));
-  else items.push(...contacts().map(c=>({key:c.id,label:"🔒 "+c.name})));
+  else{const wm=new Set(msgs.filter(m=>!m.public).flatMap(m=>m.parties));items.push(...contacts().filter(c=>!c.npc||wm.has(c.id)).map(c=>({key:c.id,label:"🔒 "+c.name})))}
   return items;
 }
 function chatMsgs(key){
@@ -391,7 +405,14 @@ function chatView(){
   const gm=W.gm==uid,me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const cur=chat||"public",bar=h("div",{class:"row",style:"gap:8px"});
-  reg(()=>bar.replaceChildren(...chatList().map(c=>{
+  reg(()=>bar.replaceChildren(...(()=>{
+    const items=chatList();
+    if(cur!="public"&&!items.some(c=>c.key==cur)){
+      if(gm){const q2=cur.split("|");items.push({key:cur,label:"🔒 "+nmOf(q2[0])+" (NPC) ↔ "+nmOf(q2[1])})}
+      else{const c=contacts().find(x=>x.id==cur);if(c)items.push({key:cur,label:"🔒 "+c.name})}
+    }
+    return items;
+  })().map(c=>{
     const u=c.key==cur?0:unread(c.key);
     return h("button",{class:"tab"+(c.key==cur?" on":""),type:"button","aria-pressed":String(c.key==cur),onclick:()=>{chat=c.key;draft.msg="";render()}},c.label+(u?" ●"+(u>1?" "+u:""):""));
   })));
@@ -406,14 +427,12 @@ function chatView(){
     t=thread(uid,cur,me.country||me.name,c?c.name:"?","🔒 Privat mit "+(c?c.name:"?"),{noBack:true,key:cur});
   }
   const out=[h("div",{class:"box"},h("p",{class:"muted"},gm?"Wähle einen Chat. Bei NPC-Chats antwortest du als NPC, ● heißt: der Spieler wartet. Gespräche zwischen Spielern kannst du nur lesen.":"Wähle, wo du schreibst: an alle Spieler oder privat an ein Land."),bar),...t];
+  const nsel=h("select",{},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("option",{value:n.id},n.name)));
   if(gm){
-    const nw=h("div",{style:"display:grid;gap:8px;margin-top:10px"});
-    reg(()=>{
-      const btns=[];
-      for(const n of W.npcs)for(const[id,p]of Object.entries(W.players))if(p.country)btns.push(h("button",{class:"btn alt mini",type:"button",onclick:()=>{chat=n.id+"|"+id;draft.msg="";render()}},n.name+" ↔ "+p.country));
-      nw.replaceChildren(...(btns.length?btns:[h("p",{class:"muted"},"Lege NPC-Länder an und warte, bis Spieler ein Land gewählt haben.")]));
-    });
-    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Neuen Chat als NPC beginnen"),nw)));
+    const psel=h("select",{},...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>h("option",{value:id},p.country)));
+    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Neuen Chat als NPC beginnen"),h("div",{style:"display:grid;gap:8px;margin-top:10px"},h("label",{},"NPC-Land",nsel),h("label",{},"Spieler",psel),h("div",{class:"row"},dbtn("Chat öffnen",()=>{if(nsel.value&&psel.value){chat=nsel.value+"|"+psel.value;draft.msg="";render()}}))))));
+  }else if(W.npcs.length){
+    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Chat mit einem NPC-Land beginnen"),h("div",{style:"display:grid;gap:8px;margin-top:10px"},h("label",{},"Land",nsel),h("div",{class:"row"},dbtn("Chat öffnen",()=>{if(nsel.value){chat=nsel.value;draft.msg="";render()}}))))));
   }
   return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
 }
@@ -571,7 +590,7 @@ const OT={
  deals:{i:"📜",n:"Abkommen ausspähen",cost:10,mod:0,txt:"Aktive Abkommen des Ziels"},
  all:{i:"🔍",n:"Vollständige Aufklärung",cost:25,mod:-0.15,txt:"Alle Werte des Ziels"}
 };
-const opChance=(intel,sk,type)=>Math.min(0.95,Math.max(0.1,0.45+0.04*(intel||0)+(sk=="geh"?0.15:0)+OT[type].mod));
+const opChance=(intel,sk,type)=>Math.min(0.95,Math.max(0.1,0.45+0.04*(intel||0)+(sk=="geh"?0.15:0)+((OT[type]||{}).mod||0)));
 const pendingOps=()=>W&&uid&&W.gm==uid?Object.values(W.ops||{}).filter(o=>o.status=="pending").length:0;
 function opReport(op){
   const t=myStats(op.target),L=[],f=k=>{const x=STAT.find(z=>z.k==k);return x.i+" "+x.n+": "+(t[k]??0)+(x.u?" "+x.u:"")};
@@ -602,7 +621,7 @@ function spyView(){
   const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
   const ty=h("select",{},...Object.entries(OT).map(([k,v])=>h("option",{value:k},v.i+" "+v.n+" · "+v.cost+" Mio.")));
   const info=h("p",{class:"muted"});
-  const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+OT[ty.value].txt+". Das Ergebnis kommt am Ende der Runde."};
+  const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+(OT[ty.value]||OT.eco).txt+". Das Ergebnis kommt am Ende der Runde."};
   ty.onchange=upd;reg(upd);
   const go=h("button",{class:"btn",type:"button",onclick:()=>{
     if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
@@ -655,13 +674,15 @@ function orgForm(founder,founderName,joins){
 }
 function orgList(gm){
   const box=h("div",{class:"box"},h("h2",{},"Alle Organisationen")),l=h("div",{style:"display:grid;gap:12px"});
+  const npcSel=h("select",{},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("option",{value:n.id},n.name)));
+  if(gm&&W.npcs.length)box.append(h("label",{},"NPC-Land zum Aufnehmen",npcSel));
   box.append(l);
   reg(()=>{
     const os=orgsAll();
     l.replaceChildren(...(os.length?os.map(o=>{
       const names=Object.values(o.members||{}),mem=(o.members||{})[uid],btns=[];
       if(gm){
-        for(const n of W.npcs)if(!(o.members||{})[n.id])btns.push(dbtn("➕ "+n.name,()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+n.id]:n.name+" (NPC)"}))));
+        btns.push(dbtn("➕ NPC aufnehmen",()=>{const n=W.npcs.find(x=>x.id==npcSel.value);if(!n)return say("Wähle zuerst ein NPC-Land.");run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+n.id]:n.name+" (NPC)"}))}));
         btns.push(dbtn("Auflösen",()=>{if(confirm("Organisation wirklich auflösen?"))run(()=>updateDoc(ref(),{["orgs."+o.id]:deleteField()}))},1));
       }else btns.push(mem?dbtn("Austreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:deleteField()})),1):dbtn("Beitreten",()=>run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+uid]:(W.players[uid].country||W.players[uid].name)}))));
       return h("div",{class:"item"},h("b",{},(OG[o.type]?OG[o.type].i+" ":"")+o.name),o.desc?h("p",{},o.desc):null,
@@ -822,9 +843,11 @@ function mapView(){
 const AIFORMAT='{"news":"","npc_messages":[{"npc":"NPC-ID","to":"SPIELER-ID","text":""}],"deal_decisions":[{"id":"","decision":"active|declined"}],"loan_decisions":[{"id":"","decision":"approved|declined"}],"claim_decisions":[{"id":"","decision":"approved|declined"}],"project_decisions":[{"id":"","decision":"approved|declined"}],"stat_changes":[{"id":"LAND-ID","field":"money|debt|income|military|research|influence|intel|stability|honor","delta":0,"reason":""}]}';
 function aiExportText(){
   const ns=npcSet();
-  const C=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,president:p.name,skill:p.skill,npc:false})),...W.npcs.map(n=>({id:n.id,name:n.name,skill:n.skill,npc:true}))].map(c=>({...c,stats:myStats(c.id),action:(W.actions||{})[c.id]||null}));
+  const rel=new Set([...waiting().map(k=>k.split("|")[0]),...dealsAll().filter(d=>d.status=="pending"||d.status=="active").flatMap(d=>[d.from,d.to])]);
+  const C=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,president:p.name,skill:p.skill,npc:false})),...W.npcs.map(n=>({id:n.id,name:n.name,skill:n.skill,npc:true}))].filter(c=>!c.npc||rel.has(c.id)).map(c=>({...c,stats:myStats(c.id),action:(W.actions||{})[c.id]||null}));
   const st={
     season:W.season||1,round:W.round,countries:C,
+    otherNpcCountries:W.npcs.filter(n=>!rel.has(n.id)).map(n=>n.id+":"+n.name+":"+n.skill).join(";"),
     regions:regionsAll().map(r=>({id:r.id,name:r.name,kind:r.kind,owner:r.owner||null})),
     activeDeals:dealsAll().filter(d=>d.status=="active").map(d=>({type:dtName(d.type),a:d.fromName,b:d.toName})),
     chatsAwaitingNpcReply:waiting().map(k=>{const[n,p]=k.split("|");return{npc:n,npcName:nmOf(n),to:p,toName:nmOf(p),last:chatMsgs(k).slice(-6).map(m=>({from:m.fromName,text:m.text}))}}),
@@ -924,18 +947,39 @@ function newsView(){
 }
 
 function setupView(){
-  const me=W.players[uid];let pick=me.skill||"";
-  const inp=h("input",{maxlength:"24",value:me.country||"",placeholder:"z. B. Nordarkon"});
-  const grid=h("div",{class:"skills"});
-  const draw=()=>grid.replaceChildren(...SK.map(s=>h("button",{type:"button",class:"sk"+(pick==s.k?" on":""),"aria-pressed":String(pick==s.k),onclick:()=>{pick=s.k;draw()}},h("b",{},s.i+" "+s.n),h("span",{},s.d))));
-  draw();
+  const me=W.players[uid];let pickS=me.skill||"",pickC=me.country||"";
+  const q=h("input",{placeholder:"Land suchen ...",autocomplete:"off"}),list=h("div",{class:"clist",role:"listbox","aria-label":"Länder"}),cur=h("p",{}),stat=h("p",{class:"muted"}),grid=h("div",{class:"skills"});
+  const takenBy=n=>{const e=Object.entries(W.players).find(([id,p])=>id!=uid&&p.country==n);return e?e[1].name:null};
+  const drawC=()=>{
+    const f=q.value.trim().toLowerCase(),sc=list.scrollTop;
+    cur.textContent=pickC?"Gewähltes Land: "+pickC:"Noch kein Land gewählt.";
+    const saved=W.players[uid]||{};
+    stat.textContent=saved.country&&saved.skill&&saved.country==pickC&&saved.skill==pickS?"✅ Gespeichert: "+saved.country+" · "+skName(saved.skill):"Noch nicht gespeichert.";
+    list.replaceChildren(...COUNTRIES.filter(n=>!f||n.toLowerCase().includes(f)).map(n=>{
+      const t=takenBy(n),at={type:"button",class:"cbtn"+(pickC==n?" on":""),"aria-selected":String(pickC==n),onclick:()=>{pickC=n;drawC()}};
+      if(t)at.disabled="";
+      return h("button",at,n+(t?" (vergeben: "+t+")":""));
+    }));
+    list.scrollTop=sc;
+  };
+  q.oninput=drawC;
+  const drawS=()=>grid.replaceChildren(...SK.map(s=>h("button",{type:"button",class:"sk"+(pickS==s.k?" on":""),"aria-pressed":String(pickS==s.k),onclick:()=>{pickS=s.k;drawS();drawC()}},h("b",{},s.i+" "+s.n),h("span",{},s.d))));
+  drawS();reg(drawC);
   const save=h("button",{class:"btn",type:"button",onclick:()=>{
-    const c=inp.value.trim();if(!c||!pick)return say("Gib deinem Land einen Namen und wähle eine Fähigkeit.");
-    run(()=>updateDoc(ref(),{["players."+uid+".country"]:c,["players."+uid+".skill"]:pick}));
-  }},"Land speichern");
+    if(!pickC||!pickS)return say("Wähle ein Land und ein Talent.");
+    run(()=>runTransaction(db,async t=>{
+      const r0=ref(),w=(await t.get(r0)).data();
+      if(Object.entries(w.players).some(([id,p])=>id!=uid&&p.country==pickC))throw Error("Dieses Land hat schon ein anderer Spieler gewählt.");
+      const u={["players."+uid+".country"]:pickC,["players."+uid+".skill"]:pickS};
+      const npc=(w.npcs||[]).find(n=>n.name==pickC);
+      if(npc){u.npcs=w.npcs.filter(n=>n.id!=npc.id);u["stats."+npc.id]=deleteField()}
+      t.update(r0,u);
+    }));
+  }},"Land und Talent speichern");
   const lobby=W.status=="lobby";
-  return[h("div",{class:"box"},h("h2",{},"Dein Land"),h("label",{},"Name des Landes",inp),h("p",{},"Wähle eine nationale Fähigkeit:"),grid,save,
-    h("p",{class:"muted"},lobby?"Du kannst dein Land bis zum Start ändern. Der Spielleiter startet die Welt.":"Die Welt läuft schon. Wähle dein Land, dann kannst du mitspielen.")),countryList()];
+  return[h("div",{class:"box"},h("h2",{},"Land und Talent wählen"),
+    h("p",{class:"muted"},lobby?"Bevor das Spiel startet, muss jeder Spieler ein Land und ein Talent wählen. Alle Länder, die kein Spieler wählt, werden beim Start zu NPC-Ländern. Du kannst bis zum Start wechseln.":"Die Welt läuft schon. Wähle ein Land und ein Talent, dann kannst du mitspielen. Wählst du ein NPC-Land, übernimmst du es."),
+    cur,stat,h("label",{},"Land",q),list,h("p",{},"Talent:"),grid,h("div",{class:"row"},save)),countryList()];
 }
 
 function mineView(){
@@ -975,10 +1019,18 @@ function gmLobby(){
     const n=nn.value.trim();if(!n)return say("Gib dem NPC-Land einen Namen.");
     run(async()=>{await updateDoc(ref(),{npcs:arrayUnion({id:Date.now().toString(36),name:n,skill:ns.value})});nn.value=""});
   }},"NPC-Land hinzufügen");
-  const start=h("button",{class:"btn",type:"button",onclick:()=>run(()=>updateDoc(ref(),{status:"running",round:1}))},"Spiel starten (Runde 1)");
+  const start=h("button",{class:"btn",type:"button",onclick:()=>run(()=>{
+    const taken=new Set(Object.values(W.players).map(p=>p.country)),have=new Set(W.npcs.map(n=>n.name));
+    const gen=COUNTRIES.map((name,i)=>({id:"c"+i,name})).filter(c=>!taken.has(c.name)&&!have.has(c.name)).map(c=>({...c,skill:SK[Math.floor(Math.random()*SK.length)].k}));
+    return updateDoc(ref(),{status:"running",round:1,npcs:[...W.npcs,...gen]});
+  })},"Spiel starten (Runde 1)");
   const info=h("p",{class:"muted"});
-  reg(()=>{const n=Object.keys(W.players).length;start.disabled=n<1;info.textContent=n?n+" Spieler in der Welt.":"Noch keine Spieler in der Welt."});
-  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihre Fähigkeit. Starte das Spiel, wenn alle bereit sind."),
+  reg(()=>{
+    const ps=Object.values(W.players),miss=ps.filter(p=>!p.country||!p.skill);
+    start.disabled=!ps.length||miss.length>0;
+    info.textContent=!ps.length?"Noch keine Spieler in der Welt.":miss.length?"Es fehlen noch Land und Talent von: "+miss.map(p=>p.name).join(", "):ps.length+" Spieler sind bereit. Alle übrigen Länder werden beim Start zu NPC-Ländern.";
+  });
+  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihr Talent aus einer Liste aller Länder. Beim Start werden alle übrigen Länder zu NPC-Ländern. Du kannst hier zusätzlich eigene NPC-Länder anlegen."),
     h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),countryList()];
 }
 
