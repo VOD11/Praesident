@@ -55,6 +55,10 @@ ol{padding-left:22px}
 .stat b{font:600 24px "Bodoni Moda",Georgia,serif}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mini{padding:6px 12px}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.flow{animation:flow 1s linear infinite}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.mapbox{position:relative}
 .clist{max-height:45vh;overflow:auto;display:grid;gap:6px}
 .cbtn{text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
 .cbtn.on{border-color:var(--amber)}
@@ -235,14 +239,14 @@ function render(){
   $("#wc").textContent=W.season||1;
   $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
   const B={chat:totalUnread(),deals:openDeals(),bank:pendingLoans(),spy:pendingOps(),org:pendingProjects(),map:pendingClaims()};
-  const dip=[["chat","💬 Chat"],["deals","📜 Abkommen"],["org","🌐 Organisationen"],["spy","🕵️ Geheimdienst"]];
-  const G=gm?[["🧭 Spielleitung",[["eval","Auswertung"],["stats","Länderwerte"],["set","Einstellungen"],["ai","🤖 KI-Helfer"]]],["🤝 Diplomatie",dip],["💰 Wirtschaft",[["bank","🏦 Weltbank"],["map","🗺️ Karte"]]],["🌍 Welt",[["news","Weltnews"],["land","Länder"]]]]
-    :[["🏛️ Mein Land",[["mine","Übersicht"],["bank","🏦 Weltbank"],["map","🗺️ Karte"]]],["🤝 Diplomatie",dip],["🌍 Welt",[["news","Weltnews"],["land","Länder"]]]];
+  const dip=[["chat","💬 Chat"],["deals","📜 Abkommen"],["org","🌐 Organisationen"],["spy","🕵️ Geheimdienst"],["war","⚔️ Militär"]];
+  const G=gm?[["🧭 Spielleitung",[["eval","Auswertung"],["stats","Länderwerte"],["set","Einstellungen"],["ai","🤖 KI-Helfer"]]],["🤝 Diplomatie",dip],["💰 Wirtschaft",[["bank","🏦 Weltbank"],["map","🗺️ Gebiete"]]],["🌍 Welt",[["wmap","🌍 Weltkarte"],["news","Weltnews"],["land","Länder"]]]]
+    :[["🏛️ Mein Land",[["mine","Übersicht"],["bank","🏦 Weltbank"],["map","🗺️ Gebiete"]]],["🤝 Diplomatie",dip],["🌍 Welt",[["wmap","🌍 Weltkarte"],["news","Weltnews"],["land","Länder"]]]];
   let gi=G.findIndex(g=>g[1].some(t=>t[0]==tab));if(gi<0){gi=0;tab=G[0][1][0][0]}
   lastTab[G[gi][0]]=tab;
   const sum=g=>g[1].reduce((n,t)=>n+(B[t[0]]||0),0);
-  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;render()}},g[0]+(sum(g)?" ("+sum(g)+")":""))));
-  $("#subtabs").replaceChildren(...G[gi][1].map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;render()}},n+(B[k]?" ("+B[k]+")":""))));
+  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;preTarget=null;render()}},g[0]+(sum(g)?" ("+sum(g)+")":""))));
+  $("#subtabs").replaceChildren(...G[gi][1].map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;preTarget=null;render()}},n+(B[k]?" ("+B[k]+")":""))));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
   if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
   ups.forEach(f=>f());
@@ -256,6 +260,8 @@ function build(){
   if(tab=="spy")return spyView();
   if(tab=="org")return orgView();
   if(tab=="map")return mapView();
+  if(tab=="wmap")return worldMapView();
+  if(tab=="war")return warView();
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm&&tab=="stats")return[statsEditor()];
@@ -290,7 +296,7 @@ function processReqs(){
   const todo=[];
   for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status=="new")todo.push({pu,rid,r});
   if(!todo.length)return;
-  const u={},acc={},chg={},fund={},contrib={},ops={};
+  const u={},acc={},chg={},fund={},contrib={},ops={},atk={};
   const cur=id=>acc[id]||(acc[id]=myStats(id));
   const bump=(id,f,d)=>{const t=cur(id),v=(t[f]||0)+d;t[f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v);(chg[id]=chg[id]||new Set()).add(f)};
   const noStats=["org_create","org_join","org_leave","release"];
@@ -330,6 +336,12 @@ function processReqs(){
       const o=(W.orgs||{})[r.org];if(!o)fail("Die Organisation gibt es nicht.");else{u["orgs."+o.id+".members."+pu]=deleteField();done("Ausgetreten.")}
     }else if(r.t=="release"){
       const g=(W.regions||{})[r.region];if(!g||g.owner!=pu)fail("Das Gebiet gehört dir nicht.");else{u["regions."+g.id+".owner"]=null;done("Gebiet aufgegeben.")}
+    }else if(r.t=="attack"){
+      const tg=(W.players[r.target]&&W.players[r.target].country)?true:W.npcs.some(n=>n.id==r.target),pw=Math.floor(Number(r.power)),t=cur(pu);
+      const pend=Object.values(W.attacks||{}).filter(x=>x.uid==pu&&x.status=="pending").length+(atk[pu]||0);
+      if(!tg||r.target==pu)fail("Ungültiges Ziel.");else if(!(pw>=1))fail("Ungültige Einsatzstärke.");else if(pw>t.military)fail("So viel Militär hast du nicht ("+t.military+").");
+      else if(pend>=1)fail("Du hast schon einen laufenden Angriff.");else if(t.money<ATK_COST)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-ATK_COST);atk[pu]=(atk[pu]||0)+1;const id=newId();u["attacks."+id]={id,uid:pu,fromName:mn(p),target:r.target,toName:nmOf(r.target),power:pw,cost:ATK_COST,status:"pending",ts:Date.now(),season:W.season||1,round:W.round};done("Angriff vorbereitet. Das Ergebnis kommt am Rundenende.")}
     }else fail("Unbekannte Anfrage.");
   }
   for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
@@ -337,7 +349,7 @@ function processReqs(){
   updateDoc(ref(),u).catch(e=>say("Anfragen: "+e.message)).finally(()=>processing=false);
 }
 function reqBox(){
-  const l=h("div",{style:"display:grid;gap:8px"}),RT={repay:"Rückzahlung",invest:"Investition",deposit:"Einzahlung in Organisation",spy:"Geheimdienst-Mission",org_create:"Organisation gründen",org_join:"Organisation beitreten",org_leave:"Organisation verlassen",release:"Gebiet aufgeben"};
+  const l=h("div",{style:"display:grid;gap:8px"}),RT={repay:"Rückzahlung",attack:"Angriff",invest:"Investition",deposit:"Einzahlung in Organisation",spy:"Geheimdienst-Mission",org_create:"Organisation gründen",org_join:"Organisation beitreten",org_leave:"Organisation verlassen",release:"Gebiet aufgeben"};
   reg(()=>{
     const rs=Object.values((W.reqs||{})[uid]||{}).filter(Boolean).sort((a,b)=>b.ts-a.ts).slice(0,8);
     l.replaceChildren(...(rs.length?rs.map(r=>h("div",{class:"item",style:"border-color:"+(r.status=="failed"?"#a33":r.status=="done"?"var(--teal)":"var(--amber)")},h("b",{},RT[r.t]||r.t),h("small",{class:"muted"},fmtT(r.ts)+" · "+({new:"wartet auf den Spielleiter",done:"erledigt",failed:"abgelehnt"}[r.status]||r.status)+(r.msg?" · "+r.msg:"")))):[h("p",{class:"muted"},"Keine Anfragen.")]));
@@ -538,6 +550,7 @@ const worldDeals=()=>dealSection("Aktive Abkommen der Welt",d=>d.status=="active
 function dealForm(froms,tos,title){
   if(!froms.length||!tos.length)return h("div",{class:"box"},h("h2",{},title),h("p",{class:"muted"},"Es fehlen noch Länder, mit denen man ein Abkommen schließen kann."));
   const sf=h("select",{},...froms.map(f=>h("option",{value:f.id},f.name))),st=h("select",{},...tos.map(f=>h("option",{value:f.id},f.name))),ty=h("select",{},...DT.map(d=>h("option",{value:d.k},d.i+" "+d.n)));
+  selPre(st);
   const ta=h("textarea",{style:"min-height:90px",placeholder:"Bedingungen, z. B. gemeinsame Verteidigung, Handel mit Rohstoffen ..."});
   const go=h("button",{class:"btn",type:"button",onclick:()=>{
     const f=froms.find(x=>x.id==sf.value),t=tos.find(x=>x.id==st.value);
@@ -693,6 +706,7 @@ function spyView(){
   }
   const sk=me.skill;
   const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
+  selPre(tg);
   const ty=h("select",{},...Object.entries(OT).map(([k,v])=>h("option",{value:k},v.i+" "+v.n+" · "+v.cost+" Mio.")));
   const info=h("p",{class:"muted"});
   const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+(OT[ty.value]||OT.eco).txt+". Das Ergebnis kommt am Ende der Runde."};
@@ -1011,6 +1025,159 @@ function aiView(){
     h("div",{class:"box"},h("h2",{},"2. Antwort von Claude prüfen"),h("p",{class:"muted"},"Füge Claudes Antwort (JSON) ein und tippe auf Prüfen."),inp,h("div",{class:"row"},check,apply),prev)];
 }
 
+const GEO="33,65;27,30;41,20;28,3;42.5,1.5;-12,18;17,-61.8;2,10;-34,-64;40,45;40.5,47.5;9,40;-25,134;24.5,-76;26,50.5;24,90;13.2,-59.5;50.6,4.5;17.2,-88.7;9.5,2.3;27.5,90.5;-17,-65;44,17.8;-22,24;-10,-52;4.5,114.7;42.7,25.5;12.3,-1.7;-3.4,29.9;-33,-71;35,103;10,-84;56,10;51,10;15.4,-61.4;19,-70.7;11.7,42.6;-1.5,-78.5;13.8,-88.9;7.5,-5.5;15.3,39;58.7,25.5;-26.5,31.5;-17.7,178;64,26;46.5,2.5;-0.8,11.6;13.5,-15.3;42,43.5;7.9,-1.2;12.1,-61.7;39,22;15.5,-90.3;10.5,-11;12,-15;5,-59;19,-72.5;14.8,-86.6;22,79;-2,118;33,44;32,53;53.3,-8;64.9,-18;31.4,35;42.8,12.5;18.1,-77.3;36,138;15.5,48;31,36.5;12.7,105;6,12.5;58,-100;16,-24;48,67;25.3,51.2;0.5,38;41.5,74.5;1.5,173;4,-73;-11.8,43.4;-2.5,23.5;-1,15;45.2,15.5;21.7,-79;29.3,47.6;19,103;-29.6,28.2;56.9,24.9;33.9,35.9;6.5,-9.5;27,17;47.1,9.55;55.3,23.9;49.8,6.1;-19,47;-13.2,34;4,102;3.2,73.2;17,-4;35.9,14.4;32,-6;7.1,171;20.5,-10.5;-20.3,57.5;23.5,-102;6.9,158.2;47,28.5;43.7,7.4;46.8,103;42.8,19.3;-18.5,35;21,96;-22,17;-0.5,166.9;28.3,84;-41,174;12.9,-85;52.2,5.5;17,9;9.5,8;40,127;41.6,21.7;62,10;21,57;47.5,14.5;-8.8,125.8;30,70;7.5,134.6;8.5,-80;-6.5,145;-23.4,-58.4;-9.2,-75;12.5,122;52,19.4;39.5,-8;-2,29.9;46,25;60,90;-9,160;-13.5,28;-13.6,-172.4;43.9,12.5;0.2,6.6;24,45;62,15;46.8,8.2;14.5,-14.5;44,21;-4.7,55.5;8.5,-11.8;-19,29.8;1.35,103.8;48.7,19.7;46.1,14.8;5,46;40,-3.7;7.8,80.7;17.3,-62.7;13.9,-61;13.2,-61.2;-29,24;15,30;36.5,128;7.5,30;4,-56;35,38.5;38.9,71;-6.4,34.9;15,101;8.6,1.2;-20.4,-174.8;10.5,-61.3;15,19;49.8,15.5;34,9;39,35;39,59;-7.5,178.7;1.4,32.3;49,32;47,19.5;-33,-56;41.4,64.6;-16,167;41.9,12.45;7,-66;24,54;39,-98;54,-2;16,107;53.7,28;6.6,20.5;35,33".split(";").map(x=>x.split(",").map(Number));
+const geoOf=n=>{const i=COUNTRIES.indexOf(n);return i<0?null:GEO[i]};
+const prj=g=>[(g[1]+180)*1000/360,(90-g[0])*500/180];
+let preTarget=null,landD="",landState=0;
+const selPre=sel=>{if(preTarget&&sel.options&&[...sel.options].some(o=>o.value==preTarget))sel.value=preTarget};
+function loadLand(cb){
+  if(landState)return;landState=1;
+  fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json").then(r=>r.json()).then(t=>{
+    const[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+    const arcs=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return[x*sx+tx,y*sy+ty]})});
+    const ring=idx=>{let pts=[];for(const i of idx){const a=i<0?arcs[~i].slice().reverse():arcs[i];pts=pts.concat(pts.length?a.slice(1):a)}return pts};
+    const P=q=>((q[0]+180)*1000/360).toFixed(1)+","+((90-q[1])*500/180).toFixed(1);
+    const g=t.objects.land,gs=g.type=="GeometryCollection"?g.geometries:[g];let d="";
+    const poly=rs=>{for(const r of rs)d+="M"+ring(r).map(P).join("L")+"Z"};
+    for(const x of gs){if(x.type=="Polygon")poly(x.arcs);else if(x.type=="MultiPolygon")for(const pl of x.arcs)poly(pl)}
+    landD=d;landState=2;cb&&cb();
+  }).catch(()=>{landState=3;cb&&cb()});
+}
+const EV={alliance:{c:"#5fcf8a",w:3,d:"",n:"Bündnis"},trade:{c:"#e3a63c",w:2.5,d:"7 4",n:"Handel"},peace:{c:"#6aa6e0",w:2,d:"2 5",n:"Nichtangriff"},other:{c:"#b9b3a5",w:2,d:"4 4",n:"Vertrag"}};
+const ATK_COST=10;
+function worldMapView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const narrow=typeof innerWidth!="undefined"&&innerWidth<700,AR=narrow?4/3:1000/420;
+  const show={deals:true,spy:true,war:true};
+  let sel=preTarget||null,vb={x:0,y:10,w:1000,h:1000/AR},drag=null;
+  const mg=me&&me.country?geoOf(me.country):null;
+  if(narrow){const c=mg?prj(mg):[500,200];vb={x:c[0]-250,y:c[1]-250/AR,w:500,h:500/AR}}
+  const svg=sv("svg",{viewBox:vb.x+" "+vb.y+" "+vb.w+" "+vb.h,role:"img","aria-label":"Weltkarte",style:"width:100%;aspect-ratio:"+AR+";border-radius:12px;background:#0a1624;touch-action:none;cursor:grab;display:block"});
+  const det=h("div",{class:"box"}),note=h("p",{class:"muted"});
+  const rect=()=>svg.getBoundingClientRect?svg.getBoundingClientRect():{left:0,top:0,width:1000,height:1000/AR};
+  const scale=()=>{const r=rect();return r.width?r.width/vb.w:0.5};
+  const toSvg=(cx,cy)=>{const r=rect(),s=scale();return[vb.x+(cx-r.left)/s,vb.y+(cy-r.top)/s]};
+  const clampVb=()=>{vb.w=Math.min(1100,Math.max(30,vb.w));vb.h=vb.w/AR;vb.x=Math.min(1050-vb.w,Math.max(-50,vb.x));vb.y=Math.min(520-vb.h,Math.max(-20,vb.y))};
+  const nodes=()=>{
+    const L=[];
+    for(const[id,p]of Object.entries(W.players))if(p.country){const g=geoOf(p.country);if(g)L.push({id,name:p.country,g,pl:true,p})}
+    for(const n of W.npcs){const g=geoOf(n.name);if(g)L.push({id:n.id,name:n.name,g,pl:false,n})}
+    return L;
+  };
+  const draw=()=>{
+    svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
+    const s=scale(),z=1000/vb.w,ns=nodes(),pos={};
+    for(const n of ns)pos[n.id]=prj(n.g);
+    const kids=[sv("rect",{x:-2000,y:-2000,width:5000,height:5000,fill:"#0a1624"})];
+    for(let lat=-60;lat<=80;lat+=30)kids.push(sv("path",{d:"M-50,"+(90-lat)*500/180+"L1050,"+(90-lat)*500/180,stroke:"#14283d",fill:"none","stroke-width":1,"vector-effect":"non-scaling-stroke"}));
+    for(let lon=-150;lon<=180;lon+=30)kids.push(sv("path",{d:"M"+(lon+180)*1000/360+",-20L"+(lon+180)*1000/360+",520",stroke:"#14283d",fill:"none","stroke-width":1,"vector-effect":"non-scaling-stroke"}));
+    if(landD)kids.push(sv("path",{d:landD,fill:"#17324d",stroke:"#2b5276","stroke-width":.8,"vector-effect":"non-scaling-stroke"}));
+    // events
+    const lines=[],gmv=gm;
+    for(const d of dealsAll()){
+      const mine=d.from==uid||d.to==uid,e=EV[d.type]||EV.other;
+      if(!show.deals)break;
+      if(d.status=="active")lines.push({a:d.from,b:d.to,c:e.c,w:e.w,d:e.d,icon:""});
+      else if(d.status=="pending"&&(gmv||mine))lines.push({a:d.from,b:d.to,c:e.c,w:1.5,d:"1 6",icon:"",op:.6});
+    }
+    if(show.spy)for(const o of Object.values(W.ops||{}))if((gmv||o.uid==uid)&&(o.status=="pending"||(o.resolvedRound!=null&&o.resolvedRound>=W.round-1)))lines.push({a:o.uid,b:o.target,c:"#b48cf0",w:2,d:"5 4",icon:"🕵️",flow:o.status=="pending"});
+    if(show.war)for(const a of Object.values(W.attacks||{}))if((gmv||a.uid==uid)&&(a.status=="pending"||(a.resolvedRound!=null&&a.resolvedRound>=W.round-1)))lines.push({a:a.uid,b:a.target,c:a.status=="lost"?"#8a3535":"#ff5a4f",w:a.status=="pending"?3:4,d:a.status=="pending"?"9 5":"",icon:"⚔️",flow:a.status=="pending"});
+    for(const l of lines){
+      const A=pos[l.a],B=pos[l.b];if(!A||!B)continue;
+      const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,cx=mx-dy*0.18,cy=my+dx*0.18;
+      const at={d:"M"+A[0]+","+A[1]+"Q"+cx+","+cy+" "+B[0]+","+B[1],fill:"none",stroke:l.c,"stroke-width":l.w,"stroke-opacity":l.op||0.9,"stroke-linecap":"round","vector-effect":"non-scaling-stroke"};
+      if(l.d)at["stroke-dasharray"]=l.d;if(l.flow)at.class="flow";
+      kids.push(sv("path",at));
+      if(l.icon)kids.push(sv("text",{x:(A[0]+2*cx+B[0])/4,y:(A[1]+2*cy+B[1])/4,"text-anchor":"middle","dominant-baseline":"middle","font-size":15/s,"pointer-events":"none"},l.icon));
+    }
+    // markers
+    for(const n of ns){
+      const[x,y]=pos[n.id],own=n.id==uid,on=sel==n.id,col=n.pl?colOf(n.id):"#7d8a99",fl=flagOf(n.name);
+      const g=sv("g",{style:"cursor:pointer",role:"button",tabindex:"0","aria-label":n.name,onclick:()=>{if(drag&&drag.moved>5)return;sel=n.id;draw();info()}});
+      g.append(sv("circle",{cx:x,cy:y,r:12/s,fill:"transparent"}),sv("circle",{cx:x,cy:y,r:(n.pl?5:3)/s,fill:col,stroke:own||on?"#ffffff":"#0d1b2a","stroke-width":own||on?2:1,"vector-effect":"non-scaling-stroke"}));
+      const tx={"text-anchor":"middle","pointer-events":"none","paint-order":"stroke",stroke:"#0a1624","stroke-width":3,"stroke-linejoin":"round"};
+      if(n.pl||on||z>=2)g.append(sv("text",{...tx,x,y:y-9/s,"font-size":(n.pl||on?17:13)/s,"stroke-width":0},fl));
+      if(n.pl||on||z>=4)g.append(sv("text",{...tx,x,y:y+15/s,"font-size":(n.pl?12:10)/s,fill:"#f1ece0"},n.name));
+      kids.push(g);
+    }
+    svg.replaceChildren(...kids);
+    note.textContent=landState==1?"Kartenhintergrund wird geladen ...":landState==3?"Der Kartenhintergrund konnte nicht geladen werden (kein Internet?). Die Länder werden trotzdem angezeigt.":"";
+  };
+  let raf=0;const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+  const zoomAt=(f,cx,cy)=>{const[px,py]=toSvg(cx,cy),nw=Math.min(1100,Math.max(30,vb.w*f)),k=nw/vb.w;vb={x:px-(px-vb.x)*k,y:py-(py-vb.y)*k,w:nw,h:nw/AR};clampVb();sched()};
+  const zoomC=f=>{const r=rect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)};
+  const focus=id=>{const n=nodes().find(x=>x.id==id);if(!n)return;const c=prj(n.g);vb={x:c[0]-110,y:c[1]-110/AR,w:220,h:220/AR};clampVb();sel=id;draw();info()};
+  const ptrs=new Map();
+  svg.onwheel=e=>{e.preventDefault();zoomAt(e.deltaY<0?0.8:1.25,e.clientX,e.clientY)};
+  svg.onpointerdown=e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={moved:0,d0:null}};
+  svg.onpointermove=e=>{
+    const p=ptrs.get(e.pointerId);if(!p)return;
+    const nx=e.clientX,ny=e.clientY;
+    if(ptrs.size==2){
+      const o=[...ptrs.entries()].find(([k])=>k!=e.pointerId)[1],d1=Math.hypot(nx-o.x,ny-o.y),d0=Math.hypot(p.x-o.x,p.y-o.y);
+      if(d0>0&&d1>0)zoomAt(d0/d1,(nx+o.x)/2,(ny+o.y)/2);drag.moved=99;
+    }else if(ptrs.size==1){
+      const s=scale();vb.x-=(nx-p.x)/s;vb.y-=(ny-p.y)/s;drag.moved+=Math.abs(nx-p.x)+Math.abs(ny-p.y);clampVb();sched();
+    }
+    ptrs.set(e.pointerId,{x:nx,y:ny});
+  };
+  const up=e=>{ptrs.delete(e.pointerId);setTimeout(()=>{if(!ptrs.size)drag=null},0)};
+  svg.onpointerup=up;svg.onpointercancel=up;
+  const info=()=>{
+    const n=sel&&nodes().find(x=>x.id==sel);
+    if(!n){det.replaceChildren(h("h2",{},"Land wählen"),h("p",{class:"muted"},"Tippe ein Land auf der Karte an. Ziehen verschiebt, Mausrad oder zwei Finger zoomen."));return}
+    const kind=n.pl?"Spieler: Präsident "+n.p.name:"NPC-Land",sk=skName(n.pl?n.p.skill:n.n.skill);
+    const act=dealsAll().filter(d=>d.status=="active"&&(d.from==n.id||d.to==n.id)).map(d=>dtName(d.type)+" mit "+(d.from==n.id?d.toName:d.fromName));
+    const mine=[];
+    for(const o of Object.values(W.ops||{}))if((gm||o.uid==uid)&&o.target==n.id&&o.status=="success"&&o.report)mine.push(h("p",{},"🕵️ "+(gm?o.fromName+": ":"")+o.report.join(" · ")));
+    for(const a of Object.values(W.attacks||{}))if((gm||a.uid==uid)&&a.target==n.id&&a.report)mine.push(h("p",{},(gm?a.fromName+": ":"")+a.report.join(" · ")));
+    const btns=[];
+    if(!gm&&n.id!=uid){
+      btns.push(dbtn("💬 Chat",()=>{tab="chat";chat=n.id;draft.msg="";render()}),dbtn("📜 Abkommen",()=>{preTarget=n.id;tab="deals";render()}),dbtn("🕵️ Ausspähen",()=>{preTarget=n.id;tab="spy";render()}),dbtn("⚔️ Angreifen",()=>{preTarget=n.id;tab="war";render()}));
+    }
+    det.replaceChildren(h("h2",{},cname(n.name)),h("p",{},kind+" · "+sk),h("p",{class:"muted"},act.length?"Aktive Abkommen: "+act.join(", "):"Keine aktiven Abkommen."),...mine,btns.length?h("div",{class:"row"},...btns):null);
+  };
+  const tgl=(k,t)=>{const b=h("button",{class:"tab on",type:"button","aria-pressed":"true",onclick:()=>{show[k]=!show[k];b.className="tab"+(show[k]?" on":"");b.setAttribute("aria-pressed",String(show[k]));draw()}},t);return b};
+  const jump=h("select",{"aria-label":"Land anzeigen"});
+  const fillJump=()=>{const ns=nodes().sort((a,b)=>a.name.localeCompare(b.name,"de")),sig=ns.map(n=>n.id).join();if(jump.dataset.sig==sig)return;jump.dataset.sig=sig;jump.replaceChildren(h("option",{value:""},"Land suchen ..."),...ns.map(n=>h("option",{value:n.id},cname(n.name))))};
+  jump.onchange=()=>{if(jump.value)focus(jump.value)};
+  reg(()=>{fillJump();draw();info()});
+  loadLand(()=>draw());
+  const ctl=h("div",{class:"row"},dbtn("＋",()=>zoomC(0.7)),dbtn("－",()=>zoomC(1.45),1),dbtn("Ganze Welt",()=>{vb={x:0,y:10,w:1000,h:1000/AR};draw()},1),...(mg?[dbtn("📍 Mein Land",()=>focus(uid),1)]:[]),jump);
+  const lg=h("div",{class:"row"},tgl("deals","🤝 Abkommen"),tgl("spy","🕵️ Geheimdienst"),tgl("war","⚔️ Angriffe"));
+  return[h("div",{class:"box"},h("h2",{},"Weltkarte"),ctl,svg,note,lg,
+    h("p",{class:"muted"},"Linien zeigen Beziehungen: grün Bündnis, gelb Handel, blau Nichtangriff, grau Vertrag. Aktive Abkommen sieht jeder. 🕵️ Geheimdienst und ⚔️ Angriffe siehst nur du selbst (und der Spielleiter), auch das Ziel erfährt davon nichts.")),det];
+}
+function warView(){
+  const gm=W.gm==uid,me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const list=h("div",{style:"display:grid;gap:12px"});
+  const item=(a,who)=>h("div",{class:"item",style:"border-color:"+(a.status=="won"?"#5fcf8a":a.status=="lost"?"#a33":"var(--amber)")},h("b",{},"⚔️ "+(who?a.fromName+" → ":"")+a.toName+" · Einsatz "+a.power),h("small",{class:"muted"},fmtT(a.ts)+" · Runde "+a.round+" · "+({pending:"läuft, Ergebnis nach Rundenende",won:"Sieg",lost:"Niederlage"}[a.status]||a.status)),a.report?h("p",{},a.report.join("\n")):null);
+  if(gm){
+    reg(()=>{const a=Object.values(W.attacks||{}).sort((x,y)=>y.ts-x.ts);list.replaceChildren(...(a.length?a.map(x=>item(x,true)):[h("p",{class:"muted"},"Noch keine Angriffe.")]))});
+    return[h("div",{class:"box"},h("h2",{},"⚔️ Angriffe aller Länder"),h("p",{class:"muted"},"Spieler sehen nur ihre eigenen Angriffe, und das Ziel wird nicht benachrichtigt. Möchtest du einen Angriff bekannt machen, schreibe ihn in die Weltnews. Angriffe werden beim Abschluss der Runde ausgewürfelt."),list)];
+  }
+  const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
+  selPre(tg);
+  const pw=h("input",{type:"number",min:"1",placeholder:"Einsatzstärke in Militärpunkten"}),info=h("p",{class:"muted"});
+  reg(()=>{info.textContent="Dein Militär: "+myStats(uid).military+" · Kosten pro Angriff: "+ATK_COST+" Mio."});
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
+    const t=myStats(uid),n=Math.floor(Number(pw.value));
+    if(!tg.value)return say("Wähle ein Ziel.");
+    if(!(n>=1))return say("Gib eine Einsatzstärke ab 1 ein.");
+    if(n>t.military)return say("So viel Militär hast du nicht ("+t.military+").");
+    if(t.money<ATK_COST)return say("Dafür reicht deine Staatskasse nicht.");
+    if(Object.values(W.attacks||{}).some(a=>a.uid==uid&&a.status=="pending"))return say("Du hast schon einen laufenden Angriff.");
+    sendReq("attack",{target:tg.value,power:n});pw.value="";
+  }},"Angriff starten");
+  reg(()=>{const a=Object.values(W.attacks||{}).filter(x=>x.uid==uid).sort((x,y)=>y.ts-x.ts);list.replaceChildren(...(a.length?a.map(x=>item(x,false)):[h("p",{class:"muted"},"Noch keine Angriffe.")]))});
+  return[h("div",{class:"box"},h("h2",{},"⚔️ Militär: Angriff planen"),h("label",{},"Ziel",tg),h("label",{},"Einsatzstärke",pw),info,h("div",{class:"row"},go),
+      h("p",{class:"muted"},"Das Ergebnis wird am Ende der Runde ausgewürfelt: Deine Einsatzstärke (±20 %, Militär-Talent +10 %) gegen das Militär des Ziels (±20 %, +15 % Heimvorteil). Bei einem Sieg verliert das Ziel Militär und Stabilität, du erbeutest Geld. Verluste hast du immer, und jeder Angriff kostet Einfluss. Der Angriff und das Ergebnis sind nur für dich sichtbar.")),
+    h("div",{class:"box"},h("h2",{},"Deine Angriffe"),list),reqBox()];
+}
+
 function newsView(){
   const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
   box.append(list);
@@ -1119,7 +1286,7 @@ function evalView(){
   const fin=h("button",{class:"btn",type:"button",onclick:()=>{
     const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
     const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
-    const nr=W.round+1,pen={};
+    const nr=W.round+1,pen={},ad2={};
     for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status!="new")u["reqs."+pu+"."+rid]=deleteField();
     for(const op of Object.values(W.ops||{})){
       if(op.status!="pending"||!OT[op.type])continue;
@@ -1127,6 +1294,23 @@ function evalView(){
       if(Math.random()<opChance(t.intel,skillOf(op.uid),op.type)){u["ops."+op.id+".status"]="success";u["ops."+op.id+".report"]=opReport(op)}
       else{u["ops."+op.id+".status"]="failed";pen[op.uid]=(pen[op.uid]||0)+3}
       u["ops."+op.id+".resolvedRound"]=W.round;
+    }
+    const dd=(id,f,d)=>{(ad2[id]=ad2[id]||{})[f]=((ad2[id]||{})[f]||0)+d};
+    for(const a of Object.values(W.attacks||{})){
+      if(a.status!="pending")continue;
+      const A=myStats(a.uid),T=myStats(a.target),sk=skillOf(a.uid),pw=Math.min(a.power,A.military);
+      const at=pw*(0.8+Math.random()*0.4)*(sk=="mil"?1.1:1),df=T.military*(0.8+Math.random()*0.4)*1.15,win=at>df;
+      let rep2;
+      if(win){
+        const lt=Math.min(T.military,Math.round(pw*0.5)),loot=Math.min(T.money,8),la=Math.round(pw*0.3);
+        dd(a.target,"military",-lt);dd(a.target,"stability",-10);dd(a.target,"money",-loot);dd(a.uid,"money",loot);dd(a.uid,"military",-la);dd(a.uid,"influence",-2);
+        rep2=["⚔️ Angriff auf "+a.toName+": SIEG","Einsatz: "+pw+" Militär · Eigene Verluste: −"+la+" Militär","Gegner: −"+lt+" Militär, −10 Stabilität","Beute: +"+loot+" Mio. · Diplomatischer Preis: −2 Einfluss"];
+      }else{
+        const la=Math.round(pw*0.6),lt=Math.round(pw*0.2);
+        dd(a.uid,"military",-la);dd(a.uid,"influence",-3);dd(a.target,"military",-lt);
+        rep2=["⚔️ Angriff auf "+a.toName+": NIEDERLAGE","Einsatz: "+pw+" Militär · Eigene Verluste: −"+la+" Militär","Gegner: −"+lt+" Militär","Diplomatischer Preis: −3 Einfluss"];
+      }
+      u["attacks."+a.id+".status"]=win?"won":"lost";u["attacks."+a.id+".report"]=rep2;u["attacks."+a.id+".resolvedRound"]=W.round;
     }
     for(const[id,st0]of Object.entries(W.stats||{})){
       const sk=skillOf(id),st={...BASE,...st0};
@@ -1136,6 +1320,7 @@ function evalView(){
       if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
       st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1)+Math.floor((st.honor||0)/5);
       if(pen[id])st.influence=Math.max(0,st.influence-pen[id]);
+      const x2=ad2[id];if(x2)for(const[f,d]of Object.entries(x2)){const v=(st[f]||0)+d;st[f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v)}
       for(const r of Object.values(W.regions||{}))if(r.owner==id&&RG[r.kind]&&RG[r.kind].tick)RG[r.kind].tick(st);
       u["stats."+id]=st;
     }
