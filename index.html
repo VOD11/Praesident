@@ -4,78 +4,133 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRÄSIDENT</title>
+<meta name="theme-color" content="#07111e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%8D%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Karla:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1b2a;--panel:#14273b;--line:#2a4560;--paper:#efe8d6;--amber:#e3a63c;--teal:#4fb3a9;--ink:#1b1812}
+:root{--bg:#07111e;--bg2:#0d1b2a;--panel:rgba(18,36,56,.78);--line:#223c57;--line2:#34597c;--paper:#f2eddf;--mute:#a9b7c6;--amber:#e8b04b;--amber2:#f4cd7c;--teal:#4fb3a9;--red:#e5645a;--green:#5fcf8a;--ink:#1b1812;--r:16px}
 *{box-sizing:border-box;margin:0}
-body{font:17px/1.55 Karla,system-ui,sans-serif;color:var(--paper);background:radial-gradient(ellipse at 50% -10%,#1d3a57,var(--bg) 70%) fixed;min-height:100vh}
-main{max-width:780px;margin:0 auto;padding:20px 16px 72px;display:grid;gap:18px}
-h1{font:800 clamp(46px,12vw,92px)/1 "Bodoni Moda",Georgia,serif;text-align:center;letter-spacing:-.01em}
-h2{font:600 25px/1.2 "Bodoni Moda",Georgia,serif}
-.motto{text-align:center;color:var(--amber);font-size:19px}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font:16px/1.55 Karla,system-ui,sans-serif;color:var(--paper);min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#1d3d5f 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#15324d 0%,transparent 55%),linear-gradient(180deg,var(--bg2),var(--bg));background-attachment:fixed}
+main{max-width:980px;margin:0 auto;padding:14px 14px 120px;display:grid;gap:16px}
+:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 [hidden]{display:none!important}
-input,select,textarea,button{font:inherit;border-radius:10px;border:0;padding:11px 14px}
-input,select,textarea{background:var(--paper);color:var(--ink);width:100%}
-textarea{min-height:170px;resize:vertical}
-label{display:grid;gap:4px;font-weight:600}
-.btn{background:var(--amber);color:var(--ink);font-weight:600;cursor:pointer}
-.btn.alt{background:transparent;color:var(--paper);border:2px solid var(--line)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+::selection{background:var(--amber);color:var(--ink)}
+.hero{text-align:center;padding:22px 0 4px;display:grid;gap:6px;justify-items:center}
+.globe{font-size:46px;line-height:1;filter:drop-shadow(0 6px 18px rgba(79,179,169,.5));animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{font:800 clamp(40px,10vw,76px)/1 "Bodoni Moda",Georgia,serif;letter-spacing:.03em;background:linear-gradient(180deg,#fff8e4,#e8b04b);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:600 22px/1.2 "Bodoni Moda",Georgia,serif;color:#fff6df}
+h3{font:600 19px "Bodoni Moda",Georgia,serif}
+.motto{color:var(--amber2);letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+input,select,textarea,button{font:inherit;border-radius:12px;border:1px solid var(--line2);padding:11px 14px;transition:border-color .15s,background .15s,transform .08s,box-shadow .15s}
+input,select,textarea{background:#0b1829;color:var(--paper);width:100%}
+input::placeholder,textarea::placeholder{color:#7f93a8}
+input:focus,select:focus,textarea:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,176,75,.18);outline:none}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--amber) 50%),linear-gradient(135deg,var(--amber) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:38px}
+textarea{min-height:150px;resize:vertical}
+label{display:grid;gap:5px;font-weight:600;font-size:14px;color:var(--mute)}
+label>input,label>select,label>textarea{color:var(--paper);font-weight:400;font-size:16px}
+button{cursor:pointer}
+.btn{background:linear-gradient(180deg,#f2c262,#d9992f);color:var(--ink);font-weight:700;border-color:#f6d58f;box-shadow:0 4px 14px rgba(217,153,47,.25)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:rgba(255,255,255,.04);color:var(--paper);border:1px solid var(--line2);box-shadow:none}
+.btn.alt:hover{background:rgba(255,255,255,.09);border-color:var(--amber)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.mini{padding:6px 12px;font-size:14px;border-radius:10px}
+.box{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:18px;display:grid;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.28);backdrop-filter:blur(6px);animation:rise .28s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+#view{display:grid;gap:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{background:var(--amber);color:var(--ink);font-weight:600;border-radius:999px;padding:4px 14px}
-.code{font:800 30px "Bodoni Moda",Georgia,serif;letter-spacing:.12em;color:var(--amber)}
+.hudwrap{position:sticky;top:0;z-index:35;background:rgba(8,18,31,.88);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hud .who{display:flex;align-items:center;gap:10px;min-width:0}
+.hud .fl{font-size:32px;line-height:1}
+.hud b{display:block;line-height:1.15;font-size:18px;overflow:hidden;text-overflow:ellipsis}
+.hud small{opacity:.7}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:linear-gradient(180deg,#f2c262,#d9992f);color:var(--ink);font-weight:700;border-radius:999px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.pill.soft{background:rgba(255,255,255,.07);color:var(--paper);border:1px solid var(--line2)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tab{background:var(--panel);color:var(--paper);border:1px solid var(--line);cursor:pointer}
-.tab.on{background:var(--paper);color:var(--ink);font-weight:600}
-.tabs.sub{margin-top:-6px}
-.tabs.sub .tab{background:transparent;font-size:15px;padding:8px 12px}
+.tabs.sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}
+.tabs.sub::-webkit-scrollbar{display:none}
+.tab{background:rgba(255,255,255,.04);color:var(--paper);border:1px solid var(--line2);white-space:nowrap}
+.tab.on{background:var(--paper);color:var(--ink);font-weight:700;border-color:var(--paper)}
+.tabs.sub .tab{font-size:14px;padding:7px 13px;border-radius:999px;background:transparent}
 .tabs.sub .tab.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
-.skills{display:grid;gap:8px}
-.sk{display:grid;gap:2px;text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
-.sk span{font-size:15px;opacity:.85}
-.sk.on{border-color:var(--amber)}
-.item{border-left:4px solid var(--teal);padding:2px 0 2px 14px}
+#tabs .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;border-radius:14px;font-weight:700;position:relative}
+#tabs .ic{font-size:20px;line-height:1}
+#tabs .bd{background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.sk{display:grid;gap:3px;text-align:left;background:#0b1829;color:var(--paper);border:2px solid var(--line);border-radius:14px}
+.sk span{font-size:14px;opacity:.8}
+.sk:hover{border-color:var(--line2)}
+.sk.on{border-color:var(--amber);background:rgba(232,176,75,.1)}
+.item{background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:10px 14px}
 .item b{display:block}
 .item p,.news p{white-space:pre-wrap}
-.news{border-left:4px solid var(--amber);padding-left:14px}
-.news h3{font:600 20px "Bodoni Moda",Georgia,serif}
-.muted{opacity:.7}
-.msg{min-height:1.4em;color:var(--amber)}
-.msg:not(:empty){position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(740px,calc(100% - 24px));z-index:50;background:#2b2210;border:1px solid var(--amber);border-radius:10px;padding:10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
-details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
-summary{cursor:pointer;font-weight:600}
+.news{background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:12px 16px}
+.muted{opacity:.72;color:var(--mute)}
+small.muted{display:block;font-size:13px}
+.msg{min-height:0}
+.msg:not(:empty){position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 24px));z-index:80;background:rgba(43,34,16,.97);color:#ffe3a6;border:1px solid var(--amber);border-radius:14px;padding:12px 16px;box-shadow:0 12px 34px rgba(0,0,0,.55);cursor:pointer;animation:rise .2s ease-out}
+details{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:14px 18px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+summary::before{content:"▸";color:var(--amber);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
 details p,details ol{margin-top:10px}
 ol{padding-left:22px}
+.code{font:800 28px "Bodoni Moda",Georgia,serif;letter-spacing:.12em;color:var(--amber)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
-.stat span{font-size:14px;opacity:.8}
-.stat b{font:600 24px "Bodoni Moda",Georgia,serif}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}
+.stat i{grid-row:span 2;font-style:normal;font-size:26px}
+.stat span{font-size:13px;color:var(--mute)}
+.stat b{font:700 22px "Bodoni Moda",Georgia,serif;color:#fff6df}
+.meter{grid-column:1/-1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:6px}
+.meter>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--green))}
+.stat:not(:has(i)){grid-template-columns:1fr}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-.mini{padding:6px 12px}
 @keyframes flow{to{stroke-dashoffset:-26}}
 .flow{animation:flow 1s linear infinite}
-@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(3.2);opacity:0}}
+.pulse{animation:pulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.flow,.pulse,.globe,.box{animation:none}}
 .mapbox{position:relative}
-.clist{max-height:45vh;overflow:auto;display:grid;gap:6px}
-.cbtn{text-align:left;background:var(--bg);color:var(--paper);border:2px solid var(--line);cursor:pointer}
-.cbtn.on{border-color:var(--amber)}
-.cbtn:disabled{opacity:.45;cursor:not-allowed}
-.log{max-height:50vh;overflow:auto;display:grid;gap:8px;align-content:start}
-.msg2{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:92%}
-.msg2.me{justify-self:end;border-color:var(--amber)}
+.clist{max-height:48vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;padding:2px}
+.cbtn{display:flex;align-items:center;gap:10px;text-align:left;background:#0b1829;color:var(--paper);border:2px solid var(--line);border-radius:12px;padding:9px 12px}
+.cbtn .fl{font-size:26px;line-height:1}
+.cbtn:hover:not(:disabled){border-color:var(--line2)}
+.cbtn.on{border-color:var(--amber);background:rgba(232,176,75,.12)}
+.cbtn:disabled{opacity:.4;cursor:not-allowed}
+.log{max-height:56vh;overflow:auto;display:grid;gap:8px;align-content:start;padding:4px 2px}
+.msg2{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;max-width:88%}
+.msg2.me{justify-self:end;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,rgba(232,176,75,.24),rgba(232,176,75,.1));border-color:rgba(232,176,75,.55)}
+.msg2 b{font-size:13px;color:var(--amber2)}
 .msg2 p{white-space:pre-wrap}
+#auth,#wait,#settings{max-width:480px;width:100%;margin:0 auto}
+#home>.box:first-child{text-align:center;justify-items:center}
+.userbar{opacity:.95}
+@media (max-width:720px){
+  main{padding-bottom:104px}
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:rgba(7,17,30,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line2);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  #tabs .tab{flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;border:0;background:transparent;border-radius:12px;color:var(--mute)}
+  #tabs .tab.on{background:rgba(232,176,75,.16);color:var(--amber2)}
+  #tabs .ic{font-size:22px}
+  #tabs .bd{position:absolute;top:2px;right:18%}
+  .box{padding:14px}
+  .hud b{font-size:16px}
+}
 </style>
 </head>
 <body>
 <main>
-  <h1>PRÄSIDENT</h1>
-  <p class="motto">Die Welt gehört den Spielern.</p>
+  <header class="hero" id="hero"><div class="globe" aria-hidden="true">🌍</div><h1>PRÄSIDENT</h1><p class="motto">Die Welt gehört den Spielern.</p></header>
+  <div class="box" id="boot" style="max-width:480px;margin:0 auto;text-align:center">Lade ...</div>
   <p class="msg" id="msg" role="status"></p>
 
-  <div class="bar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
+  <div class="bar userbar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
 
   <section id="auth" class="box" hidden>
     <h2 id="atitle">Anmelden</h2>
@@ -140,14 +195,16 @@ ol{padding-left:22px}
     <div id="userlist" style="display:grid;gap:12px"></div>
   </section>
 
-  <section id="game" hidden style="display:grid;gap:18px">
-    <div class="box">
-      <div class="bar"><span class="pill" id="rnd"></span><span id="role"></span></div>
-      <div class="bar"><div>Season <span class="code" id="wc"></span></div></div>
+  <section id="game" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="hudwrap">
+      <div class="hud">
+        <div class="who"><span class="fl" id="hudfl" aria-hidden="true"></span><div><b id="role"></b><small id="hudsub"></small></div></div>
+        <div class="chips"><span class="pill" id="rnd"></span><span class="pill soft" id="wc"></span><span class="pill soft" id="hudmoney" hidden></span></div>
+      </div>
+      <div class="tabs sub" id="subtabs" role="group" aria-label="Unterbereiche"></div>
     </div>
     <div class="tabs" id="tabs" role="group" aria-label="Bereiche"></div>
-    <div class="tabs sub" id="subtabs" role="group" aria-label="Unterbereiche"></div>
-    <div id="view" style="display:grid;gap:18px"></div>
+    <div id="view"></div>
   </section>
 </main>
 
@@ -202,7 +259,8 @@ const BON={
 };
 const $=s=>document.querySelector(s);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
-const say=t=>$("#msg").textContent=t||"";
+let mt=0;
+const say=t=>{const m=$("#msg");m.textContent=t||"";clearTimeout(mt);if(t)mt=setTimeout(()=>{if(m.textContent==t)m.textContent=""},7000)};
 $("#msg").onclick=()=>say("");
 
 let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
@@ -236,8 +294,12 @@ function render(){
   const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
   if(W.round!=seenRound){seenRound=W.round;draft.act=null}
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
-  $("#wc").textContent=W.season||1;
-  $("#role").textContent=gm?"Spielleiter":"Präsident "+(me?me.name:"");
+  $("#wc").textContent="Season "+(W.season||1);
+  $("#role").textContent=gm?"Spielleiter":(me&&me.country?me.country:"Land wählen");
+  $("#hudsub").textContent=gm?"Admin":"Präsident "+(me?me.name:"");
+  $("#hudfl").textContent=gm?"🧭":((me&&me.country&&flagOf(me.country))||"🏳️");
+  const ms=!gm&&me&&W.stats&&W.stats[uid]?W.stats[uid].money:null;
+  $("#hudmoney").hidden=ms==null;if(ms!=null)$("#hudmoney").textContent="💰 "+ms+" Mio.";
   const B={chat:totalUnread(),deals:openDeals(),bank:pendingLoans(),spy:pendingOps(),org:pendingProjects(),map:pendingClaims()};
   const dip=[["chat","💬 Chat"],["deals","📜 Abkommen"],["org","🌐 Organisationen"],["spy","🕵️ Geheimdienst"],["war","⚔️ Militär"]];
   const G=gm?[["🧭 Spielleitung",[["eval","Auswertung"],["stats","Länderwerte"],["set","Einstellungen"],["ai","🤖 KI-Helfer"]]],["🤝 Diplomatie",dip],["💰 Wirtschaft",[["bank","🏦 Weltbank"],["map","🗺️ Gebiete"]]],["🌍 Welt",[["wmap","🌍 Weltkarte"],["news","Weltnews"],["land","Länder"]]]]
@@ -245,7 +307,7 @@ function render(){
   let gi=G.findIndex(g=>g[1].some(t=>t[0]==tab));if(gi<0){gi=0;tab=G[0][1][0][0]}
   lastTab[G[gi][0]]=tab;
   const sum=g=>g[1].reduce((n,t)=>n+(B[t[0]]||0),0);
-  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;preTarget=null;render()}},g[0]+(sum(g)?" ("+sum(g)+")":""))));
+  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;preTarget=null;render()}},h("span",{class:"ic","aria-hidden":"true"},g[0].split(" ")[0]),h("span",{class:"tx"},g[0].slice(g[0].indexOf(" ")+1)),sum(g)?h("span",{class:"bd"},String(sum(g))):null)));
   $("#subtabs").replaceChildren(...G[gi][1].map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;preTarget=null;render()}},n+(B[k]?" ("+B[k]+")":""))));
   const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
   if(key!=viewKey){viewKey=key;ups=[];$("#view").replaceChildren(...build())}
@@ -360,7 +422,7 @@ function statGrid(id){
   const g=h("div",{class:"stats"});
   reg(()=>{
     const st=(W.stats||{})[id];
-    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("span",{},x.i+" "+x.n),h("b",{},(st[x.k]??0)+(x.u?" "+x.u:"")))):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
+    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("i",{"aria-hidden":"true"},x.i),h("span",{},x.n),h("b",{},(st[x.k]??0)+(x.u?" "+x.u:"")),x.k=="stability"?h("div",{class:"meter"},h("div",{style:"width:"+Math.min(100,Math.max(0,st[x.k]??0))+"%"})):null)):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
   });
   return g;
 }
@@ -1053,7 +1115,7 @@ function worldMapView(){
   let sel=preTarget||null,vb={x:0,y:10,w:1000,h:1000/AR},drag=null;
   const mg=me&&me.country?geoOf(me.country):null;
   if(narrow){const c=mg?prj(mg):[500,200];vb={x:c[0]-250,y:c[1]-250/AR,w:500,h:500/AR}}
-  const svg=sv("svg",{viewBox:vb.x+" "+vb.y+" "+vb.w+" "+vb.h,role:"img","aria-label":"Weltkarte",style:"width:100%;aspect-ratio:"+AR+";border-radius:12px;background:#0a1624;touch-action:none;cursor:grab;display:block"});
+  const svg=sv("svg",{viewBox:vb.x+" "+vb.y+" "+vb.w+" "+vb.h,role:"img","aria-label":"Weltkarte",style:"width:100%;aspect-ratio:"+AR+";border-radius:14px;background:#0a1624;touch-action:none;cursor:grab;display:block;border:1px solid #223c57"});
   const det=h("div",{class:"box"}),note=h("p",{class:"muted"});
   const rect=()=>svg.getBoundingClientRect?svg.getBoundingClientRect():{left:0,top:0,width:1000,height:1000/AR};
   const scale=()=>{const r=rect();return r.width?r.width/vb.w:0.5};
@@ -1069,10 +1131,10 @@ function worldMapView(){
     svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
     const s=scale(),z=1000/vb.w,ns=nodes(),pos={};
     for(const n of ns)pos[n.id]=prj(n.g);
-    const kids=[sv("rect",{x:-2000,y:-2000,width:5000,height:5000,fill:"#0a1624"})];
+    const kids=[sv("defs",{},sv("radialGradient",{id:"ocean",cx:"50%",cy:"35%",r:"80%"},sv("stop",{offset:"0%","stop-color":"#143455"}),sv("stop",{offset:"100%","stop-color":"#06101d"})),sv("filter",{id:"glow",x:"-30%",y:"-30%",width:"160%",height:"160%"},sv("feGaussianBlur",{stdDeviation:"2.2",result:"b"}),sv("feMerge",{},sv("feMergeNode",{in:"b"}),sv("feMergeNode",{in:"SourceGraphic"})))),sv("rect",{x:-2000,y:-2000,width:5000,height:5000,fill:"url(#ocean)"})];
     for(let lat=-60;lat<=80;lat+=30)kids.push(sv("path",{d:"M-50,"+(90-lat)*500/180+"L1050,"+(90-lat)*500/180,stroke:"#14283d",fill:"none","stroke-width":1,"vector-effect":"non-scaling-stroke"}));
     for(let lon=-150;lon<=180;lon+=30)kids.push(sv("path",{d:"M"+(lon+180)*1000/360+",-20L"+(lon+180)*1000/360+",520",stroke:"#14283d",fill:"none","stroke-width":1,"vector-effect":"non-scaling-stroke"}));
-    if(landD)kids.push(sv("path",{d:landD,fill:"#17324d",stroke:"#2b5276","stroke-width":.8,"vector-effect":"non-scaling-stroke"}));
+    if(landD)kids.push(sv("path",{d:landD,fill:"#1b3e5f",stroke:"#3a6a94","stroke-width":.8,"vector-effect":"non-scaling-stroke"}));
     // events
     const lines=[],gmv=gm;
     for(const d of dealsAll()){
@@ -1087,7 +1149,7 @@ function worldMapView(){
       const A=pos[l.a],B=pos[l.b];if(!A||!B)continue;
       const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,cx=mx-dy*0.18,cy=my+dx*0.18;
       const at={d:"M"+A[0]+","+A[1]+"Q"+cx+","+cy+" "+B[0]+","+B[1],fill:"none",stroke:l.c,"stroke-width":l.w,"stroke-opacity":l.op||0.9,"stroke-linecap":"round","vector-effect":"non-scaling-stroke"};
-      if(l.d)at["stroke-dasharray"]=l.d;if(l.flow)at.class="flow";
+      if(l.d)at["stroke-dasharray"]=l.d;if(l.flow)at.class="flow";at.filter="url(#glow)";
       kids.push(sv("path",at));
       if(l.icon)kids.push(sv("text",{x:(A[0]+2*cx+B[0])/4,y:(A[1]+2*cy+B[1])/4,"text-anchor":"middle","dominant-baseline":"middle","font-size":15/s,"pointer-events":"none"},l.icon));
     }
@@ -1095,6 +1157,7 @@ function worldMapView(){
     for(const n of ns){
       const[x,y]=pos[n.id],own=n.id==uid,on=sel==n.id,col=n.pl?colOf(n.id):"#7d8a99",fl=flagOf(n.name);
       const g=sv("g",{style:"cursor:pointer",role:"button",tabindex:"0","aria-label":n.name,onclick:()=>{if(drag&&drag.moved>5)return;sel=n.id;draw();info()}});
+      if(own)g.append(sv("circle",{cx:x,cy:y,r:6/s,fill:"none",stroke:"#f4cd7c","stroke-width":2,"vector-effect":"non-scaling-stroke",class:"pulse"}));
       g.append(sv("circle",{cx:x,cy:y,r:12/s,fill:"transparent"}),sv("circle",{cx:x,cy:y,r:(n.pl?5:3)/s,fill:col,stroke:own||on?"#ffffff":"#0d1b2a","stroke-width":own||on?2:1,"vector-effect":"non-scaling-stroke"}));
       const tx={"text-anchor":"middle","pointer-events":"none","paint-order":"stroke",stroke:"#0a1624","stroke-width":3,"stroke-linejoin":"round"};
       if(n.pl||on||z>=2)g.append(sv("text",{...tx,x,y:y-9/s,"font-size":(n.pl||on?17:13)/s,"stroke-width":0},fl));
@@ -1200,7 +1263,7 @@ function setupView(){
     list.replaceChildren(...COUNTRIES.filter(n=>!f||n.toLowerCase().includes(f)).map(n=>{
       const t=takenBy(n),at={type:"button",class:"cbtn"+(pickC==n?" on":""),"aria-selected":String(pickC==n),onclick:()=>{pickC=n;drawC()}};
       if(t)at.disabled="";
-      return h("button",at,cname(n)+(t?" (vergeben: "+t+")":""));
+      return h("button",at,h("span",{class:"fl","aria-hidden":"true"},flagOf(n)||"🏳️"),h("span",{},n+(t?" (vergeben: "+t+")":"")));
     }));
     list.scrollTop=sc;
   };
@@ -1350,6 +1413,7 @@ function show(){
   $("#createrow").hidden=!a||profile.role!="admin";
   $("#nowld").hidden=!a||profile.role=="admin";
   $("#userbar").hidden=!uid;
+  $("#hero").hidden=a&&!!W&&!inSet;
   $("#fix").hidden=!(uid&&!profile);
   $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
   if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
@@ -1433,6 +1497,7 @@ function adminWatch(){
 }
 
 onAuthStateChanged(auth,u=>{
+  $("#boot").hidden=true;
   unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
