@@ -169,7 +169,7 @@ ol{padding-left:22px}
   <div class="box" id="boot" style="max-width:480px;margin:0 auto;text-align:center">Lade ...</div>
   <p class="msg" id="msg" role="status"></p>
 
-  <div class="bar userbar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
+  <div class="bar userbar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="backgames" type="button" hidden>← Alle Spiele</button><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
 
   <section id="auth" class="box" hidden>
     <h2 id="atitle">Anmelden</h2>
@@ -189,14 +189,12 @@ ol{padding-left:22px}
   <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p><div class="row"><button class="btn" id="fix" type="button" hidden>Account jetzt anlegen</button></div></section>
 
   <section id="home" class="grid" hidden style="display:grid;gap:18px">
-    <div class="box">
-      <h2>Zur Weltbühne</h2>
-      <p id="hello"></p>
-      <p id="nowld">Zurzeit läuft keine Welt. Sobald der Admin eine startet, geht es für alle automatisch los.</p>
-      <div id="createrow" style="display:grid;gap:10px" hidden>
-        <label>Season<input id="cseason" type="number" min="1" value="1"></label>
-        <div class="row"><button class="btn" id="create">Welt erstellen</button></div>
-      </div>
+    <div class="box" id="homebox"></div>
+    <div class="box" id="newgame" hidden>
+      <h2>Neues Spiel starten</h2>
+      <label>Name des Spiels<input id="gname" maxlength="30" placeholder="z. B. Spiel Samstag"></label>
+      <label>Season<input id="gseason" type="number" min="1" value="1"></label>
+      <div class="row"><button class="btn" id="gcreate" type="button">Spiel erstellen</button></div>
     </div>
     <details>
       <summary>Was ist PRÄSIDENT?</summary>
@@ -220,7 +218,8 @@ ol{padding-left:22px}
   </section>
 
   <section id="admin" class="box" hidden>
-    <h2>Admin: Accounts</h2>
+    <h2>Accounts und Admins</h2>
+    <p class="muted" id="adminhint"></p>
     <details>
       <summary>Account ohne E-Mail erstellen</summary>
       <div style="display:grid;gap:10px;margin-top:10px">
@@ -303,39 +302,99 @@ const say=t=>{const m=$("#msg");m.textContent=t||"";clearTimeout(mt);if(t)mt=set
 $("#msg").onclick=()=>say("");
 
 let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
-const ref=()=>doc(db,"worlds","main");
+const ref=()=>doc(db,"worlds",curGame);
 const reg=f=>ups.push(f);
 const AE={"auth/email-already-in-use":"Diese E-Mail ist schon registriert.","auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/missing-password":"Gib ein Passwort ein.","auth/operation-not-allowed":"Aktiviere in Firebase unter Authentication die Anmeldung mit E-Mail/Passwort."};
 const run=async f=>{try{await f();say("")}catch(e){say(AE[e.code]||e.message)}};
 
 let joining=false;
 const lastTab={};
+function beat(){if(W&&GM()&&curGame)updateDoc(ref(),{["beats."+uid]:Date.now()}).catch(()=>{})}
+function syncRegistry(){
+  if(!W||!curGame||!lead())return;
+  const g=GAMES.find(x=>x.id==curGame),want={name:W.name||"Spiel",status:W.status,season:W.season||1,round:W.round||0,players:Object.keys(W.players||{}).length};
+  if(g&&Object.keys(want).every(k=>g[k]==want[k]))return;
+  setDoc(doc(db,"games",curGame),{id:curGame,gm:W.gm||uid,gmName:W.gmName||"",ts:(g&&g.ts)||Date.now(),...want},{merge:true}).catch(()=>{});
+}
 function listen(){
-  unsub&&unsub();viewKey="";tab=null;
+  unsub&&unsub();viewKey="";tab=null;gameGone=false;
   unsub=onSnapshot(ref(),s=>{
     W=s.exists()?s.data():null;
-    if(!W){viewKey="";seenRound=-1;draft={act:null,news:""}}
+    if(!W){
+      viewKey="";seenRound=-1;draft={act:null,news:""};gameGone=true;
+      if(GM()){say("Dieses Spiel gibt es nicht mehr.");leave();return}
+    }
     ensureStats();
     processReqs();
+    if(W&&GM()&&!beatT){beat();beatT=setInterval(beat,20000)}
+    if(W)syncRegistry();
     if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[]}
-    if(W&&W.gm!=uid&&!W.players[uid]&&!joining&&ok()){
+    if(W&&!GM()&&!W.players[uid]&&!joining&&ok()){
       joining=true;
       updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
     }
-    render();
+    render();renderHome();
   },e=>say("Verbindungsproblem: "+e.message));
 }
-function leave(){unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;W=null;viewKey="";render()}
+function enterGame(id){
+  if(curGame==id&&unsub)return;
+  leave();curGame=id;listen();
+}
+function leave(){
+  unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;W=null;viewKey="";
+  clearInterval(beatT);beatT=0;curGame=null;
+  render();renderHome();
+}
+function watchGames(){
+  unsubG&&unsubG();
+  unsubG=onSnapshot(collection(db,"games"),sn=>{GAMES=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));renderHome();syncRegistry()},e=>say("Spiele: "+e.message));
+}
+function syncPlayerGame(){
+  if(!ok()||GM())return;
+  const g=profile.game||"";
+  if(g&&g!=curGame)enterGame(g);else if(!g&&curGame)leave();
+}
+async function migrateLegacy(){
+  if(!GM()||migrated)return;migrated=true;
+  try{
+    if((await getDoc(doc(db,"games","main"))).exists())return;
+    const w=await getDoc(doc(db,"worlds","main"));if(!w.exists())return;
+    const d=w.data(),b=writeBatch(db);
+    b.set(doc(db,"games","main"),{id:"main",name:d.name||"Hauptspiel",status:d.status,gm:d.gm||uid,gmName:d.gmName||"",season:d.season||1,round:d.round||0,players:Object.keys(d.players||{}).length,ts:Date.now()});
+    b.update(doc(db,"worlds","main"),{name:d.name||"Hauptspiel"});
+    for(const pid of Object.keys(d.players||{}))b.update(doc(db,"users",pid),{game:"main"});
+    await b.commit();
+  }catch(e){}
+}
+const GST={lobby:"wartet auf den Start",running:"läuft"};
+function gameInfo(g){return(GST[g.status]||g.status)+(g.status=="running"?" · Runde "+(g.round||0):"")+" · Season "+(g.season||1)+" · "+(g.players||0)+" Spieler"}
+function renderHome(){
+  const box=$("#homebox");if(!box||!ok())return;
+  const kids=[];
+  if(GM()){
+    kids.push(h("h2",{},"🎮 Spiele"),h("p",{class:"muted"},"Du kannst mehrere Spiele gleichzeitig laufen lassen und in jedes eintreten. Jeder Spieler ist immer nur in einem Spiel."));
+    kids.push(...(GAMES.length?GAMES.map(g=>h("div",{class:"item"},h("b",{},g.name||"Spiel"),h("small",{class:"muted"},gameInfo(g)+(g.gmName?" · von "+g.gmName:"")),h("div",{class:"row",style:"margin-top:6px"},dbtn("Betreten",()=>enterGame(g.id))))):[h("p",{class:"muted"},"Noch kein Spiel. Starte unten das erste.")]));
+  }else if(gameGone){
+    kids.push(h("h2",{},"Dein Spiel wurde beendet"),h("p",{class:"muted"},"Du kannst jetzt ein anderes Spiel wählen."),h("div",{class:"row"},dbtn("Anderes Spiel wählen",()=>run(()=>updateDoc(doc(db,"users",uid),{game:""})))));
+  }else if(profile.game){
+    kids.push(h("h2",{},"Spiel wird geladen ..."));
+  }else{
+    kids.push(h("h2",{},"Spiel wählen"),h("p",{class:"muted"},"Wähle ein Spiel. Du kannst nur in einem Spiel sein, und nur ein Admin kann dich später in ein anderes verschieben."));
+    const open=GAMES.filter(g=>g.status=="lobby"||g.status=="running");
+    kids.push(...(open.length?open.map(g=>h("div",{class:"item"},h("b",{},g.name||"Spiel"),h("small",{class:"muted"},gameInfo(g)),h("div",{class:"row",style:"margin-top:6px"},dbtn("Beitreten",()=>{if(confirm("Spiel „"+(g.name||"Spiel")+"“ beitreten? Danach kannst du nicht selbst wechseln."))run(()=>updateDoc(doc(db,"users",uid),{game:g.id}))})))):[h("p",{class:"muted"},"Zurzeit gibt es kein offenes Spiel. Sobald ein Admin eines startet, erscheint es hier.")]));
+  }
+  box.replaceChildren(...kids);
+}
 
 function render(){
   show();
   if(!W||!ok())return;
-  const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  const gm=GM(),me=W.players[uid],lobby=W.status=="lobby";
   if(W.round!=seenRound){seenRound=W.round;draft.act=null}
   $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
   $("#wc").textContent="Season "+(W.season||1);
-  $("#role").textContent=gm?"Spielleiter":(me&&me.country?me.country:"Land wählen");
-  $("#hudsub").textContent=gm?"Admin":"Präsident "+(me?me.name:"");
+  $("#role").textContent=gm?(W.name||"Spielleiter"):(me&&me.country?me.country:"Land wählen");
+  $("#hudsub").textContent=gm?"Spielleitung":"Präsident "+(me?me.name:"");
   $("#hudfl").textContent=gm?"🧭":((me&&me.country&&flagOf(me.country))||"🏳️");
   const ms=!gm&&me&&W.stats&&W.stats[uid]?W.stats[uid].money:null;
   $("#hudmoney").hidden=ms==null;if(ms!=null)$("#hudmoney").textContent="💰 "+ms+" Mio.";
@@ -354,7 +413,7 @@ function render(){
 }
 
 function build(){
-  const gm=W.gm==uid,me=W.players[uid],lobby=W.status=="lobby";
+  const gm=GM(),me=W.players[uid],lobby=W.status=="lobby";
   if(tab=="chat")return chatView();
   if(tab=="deals")return dealsView();
   if(tab=="bank")return bankView();
@@ -366,7 +425,7 @@ function build(){
   if(tab=="news")return newsView();
   if(tab=="land")return landView();
   if(gm&&tab=="stats")return[statsEditor()];
-  if(gm&&tab=="set")return[seasonBox(),dangerBox()];
+  if(gm&&tab=="set")return[nameBox(),seasonBox(),dangerBox()];
   if(gm&&tab=="ai")return aiView();
   if(gm)return lobby?gmLobby():evalView();
   if(!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet. Tritt mit dem Code erneut bei.")];
@@ -376,7 +435,7 @@ function build(){
 const skillOf=id=>(W.players[id]&&W.players[id].skill)||((W.npcs.find(n=>n.id==id)||{}).skill);
 let ensuring=false;
 function ensureStats(){
-  if(!W||W.gm!=uid||ensuring)return;
+  if(!W||!lead()||ensuring)return;
   const have=W.stats||{},u={},rm=new Set();
   if(!W.reqs)u.reqs={};
   for(const p of Object.values(W.players))if(p.country){const n=W.npcs.find(x=>x.name==p.country);if(n)rm.add(n.id)}
@@ -393,7 +452,7 @@ async function sendReq(t,f,okMsg){
 }
 let processing=false;
 function processReqs(){
-  if(!W||W.gm!=uid||processing)return;
+  if(!W||!lead()||processing)return;
   const todo=[];
   for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status=="new")todo.push({pu,rid,r});
   if(!todo.length)return;
@@ -510,16 +569,26 @@ function countryList(){
 }
 const landView=()=>[countryList(),worldDeals(),honorBoard()];
 
+let curGame=null,GAMES=[],unsubG=null,migrated=false,beatT=0,gameGone=false;
+const isAdm=p=>!!p&&(p.role=="admin"||p.role=="coadmin");
+const GM=()=>isAdm(profile);
+const isOwner=()=>!!profile&&profile.role=="admin";
+const lead=()=>{
+  if(!W||!GM())return false;
+  const now=Date.now(),fresh=Object.entries(W.beats||{}).filter(([id,t])=>now-t<60000).map(([id])=>id);
+  if(!fresh.includes(uid))fresh.push(uid);
+  return fresh.sort()[0]==uid;
+};
 let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
 const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-const mcol=()=>collection(db,"worlds","main","messages");
-const pcol=()=>collection(db,"worlds","main","public");
+const mcol=()=>collection(db,"worlds",curGame,"messages");
+const pcol=()=>collection(db,"worlds",curGame,"public");
 function watchMsgs(){
   unsubM&&unsubM();unsubM2&&unsubM2();unsubM2=null;msgErr="";
   const upd=()=>{msgs=[...mA,...mB].sort((a,b)=>a.ts-b.ts);render()};
   const er=w=>e=>{msgErr=w+": "+(e.code=="permission-denied"?"Keine Berechtigung (permission-denied).":e.message);render()};
   const get=(sn,pub)=>sn.docs.map(d=>({id:d.id,...d.data(),...(pub?{public:true,parties:["public"]}:{})})).filter(m=>pub||!m.public);
-  const priv=W.gm==uid?mcol():query(mcol(),where("parties","array-contains",uid));
+  const priv=GM()?mcol():query(mcol(),where("parties","array-contains",uid));
   unsubM=onSnapshot(priv,sn=>{mA=get(sn,false);upd()},er("Private Chats"));
   unsubM2=onSnapshot(pcol(),sn=>{mB=get(sn,true);upd()},er("Öffentlicher Chat"));
 }
@@ -569,17 +638,17 @@ function gmConvs(){
 }
 function chatList(){
   const items=[{key:"public",label:"🌍 Alle"}];
-  if(W.gm==uid)items.push(...gmConvs().map(c=>({key:c.key,label:"🔒 "+c.title})));
+  if(GM())items.push(...gmConvs().map(c=>({key:c.key,label:"🔒 "+c.title})));
   else{const wm=new Set(msgs.filter(m=>!m.public).flatMap(m=>m.parties));items.push(...contacts().filter(c=>!c.npc||wm.has(c.id)).map(c=>({key:c.id,label:"🔒 "+c.name})))}
   return items;
 }
 function chatMsgs(key){
   if(key=="public")return msgs.filter(m=>m.public);
-  if(W.gm==uid){const q=key.split("|"),ids=q[0]=="pp"?[q[1],q[2]]:[q[0],q[1]];return msgs.filter(m=>!m.public&&m.parties.includes(ids[0])&&m.parties.includes(ids[1]))}
+  if(GM()){const q=key.split("|"),ids=q[0]=="pp"?[q[1],q[2]]:[q[0],q[1]];return msgs.filter(m=>!m.public&&m.parties.includes(ids[0])&&m.parties.includes(ids[1]))}
   return msgs.filter(m=>!m.public&&m.parties.includes(key));
 }
 function unread(key){
-  if(W.gm==uid&&key!="public")return waiting().includes(key)?1:0;
+  if(GM()&&key!="public")return waiting().includes(key)?1:0;
   const t=seen[uid+":"+key]||0;
   return chatMsgs(key).filter(m=>m.ts>t&&m.fromId!=uid).length;
 }
@@ -589,7 +658,7 @@ function totalUnread(){
   return chatList().filter(c=>c.key!=cur).reduce((n,c)=>n+unread(c.key),0);
 }
 function chatView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const cur=chat||"public",bar=h("div",{class:"row",style:"gap:8px"});
   reg(()=>bar.replaceChildren(...(()=>{
@@ -633,7 +702,7 @@ const setDeal=(id,st)=>run(()=>updateDoc(ref(),{["deals."+id+".status"]:st,["dea
 const dbtn=(t,f,alt)=>h("button",{class:"btn mini"+(alt?" alt":""),type:"button",onclick:f},t);
 function openDeals(){
   if(!W||!uid)return 0;
-  const gm=W.gm==uid,ns=npcSet();
+  const gm=GM(),ns=npcSet();
   return dealsAll().filter(d=>d.status=="pending"&&(gm?ns.has(d.to)&&!ns.has(d.from):d.to==uid)).length;
 }
 function dealItem(d,btns){
@@ -662,7 +731,7 @@ function dealForm(froms,tos,title){
   return h("div",{class:"box"},h("h2",{},title),...(froms.length>1?[h("label",{},"Von",sf)]:[]),h("label",{},"An",st),h("label",{},"Art",ty),h("label",{},"Bedingungen",ta),h("div",{class:"row"},go));
 }
 function dealsView(){
-  const gm=W.gm==uid,me=W.players[uid],ns=npcSet();
+  const gm=GM(),me=W.players[uid],ns=npcSet();
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const end=d=>dbtn("Auflösen",()=>{if(confirm("Dieses Abkommen wirklich auflösen?"))setDeal(d.id,"ended")},1);
   const yesNo=d=>[dbtn("Annehmen",()=>setDeal(d.id,"active")),dbtn("Ablehnen",()=>setDeal(d.id,"declined"),1)];
@@ -698,10 +767,10 @@ const invCost=(a,sk)=>a=="mil"&&sk=="mil"?Math.round(INV[a].cost*0.75):INV[a].co
 const myStats=id=>({...BASE,...((W.stats||{})[id]||{})});
 const freeCredit=st=>Math.max(0,st.income*5-(st.debt||0));
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const pendingLoans=()=>W&&uid&&W.gm==uid?Object.values(W.loans||{}).filter(l=>l.status=="pending").length:0;
+const pendingLoans=()=>W&&uid&&GM()?Object.values(W.loans||{}).filter(l=>l.status=="pending").length:0;
 const LS={pending:"wartet auf die Weltbank",approved:"genehmigt",declined:"abgelehnt"};
 function bankView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   return gm?bankGM():bankPlayer(me);
 }
@@ -779,7 +848,7 @@ const OT={
  all:{i:"🔍",n:"Vollständige Aufklärung",cost:25,mod:-0.15,txt:"Alle Werte des Ziels"}
 };
 const opChance=(intel,sk,type)=>Math.min(0.95,Math.max(0.1,0.45+0.04*(intel||0)+(sk=="geh"?0.15:0)+((OT[type]||{}).mod||0)));
-const pendingOps=()=>W&&uid&&W.gm==uid?Object.values(W.ops||{}).filter(o=>o.status=="pending").length:0;
+const pendingOps=()=>W&&uid&&GM()?Object.values(W.ops||{}).filter(o=>o.status=="pending").length:0;
 function opReport(op){
   const t=myStats(op.target),L=[],f=k=>{const x=STAT.find(z=>z.k==k);return x.i+" "+x.n+": "+(t[k]??0)+(x.u?" "+x.u:"")};
   if(op.type=="eco")L.push(f("money"),f("debt"),f("income"));
@@ -798,7 +867,7 @@ function opItem(o,who){
     o.status=="success"&&o.report?h("p",{},o.report.join("\n")):null);
 }
 function spyView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   if(gm){
     const l=h("div",{style:"display:grid;gap:12px"});
@@ -838,7 +907,7 @@ const OG={peace:{i:"🕊️",n:"Friedensmission"},aid:{i:"🏥",n:"Humanitäre H
 const PS={pending:"wartet auf den Spielleiter",approved:"genehmigt, läuft",declined:"abgelehnt",done:"abgeschlossen"};
 const orgsAll=()=>Object.values(W.orgs||{}).sort((a,b)=>a.ts-b.ts);
 const projAll=()=>Object.values(W.projects||{}).sort((a,b)=>b.ts-a.ts);
-const pendingProjects=()=>W&&uid&&W.gm==uid?projAll().filter(p=>p.status=="pending").length:0;
+const pendingProjects=()=>W&&uid&&GM()?projAll().filter(p=>p.status=="pending").length:0;
 function honorBoard(){
   const box=h("div",{class:"box"},h("h2",{},"Welt-Ehrenrangliste")),l=h("div",{style:"display:grid;gap:8px"});
   box.append(l);
@@ -857,7 +926,7 @@ function orgForm(founder,founderName,joins){
     const n=nm.value.trim();if(!n)return say("Gib der Organisation einen Namen.");
     if(ty.value=="other"&&!ct.value.trim())return say("Beschreibe kurz, was für eine Organisation es ist.");
     const id=newId(),o={id,name:n,type:ty.value,customType:ct.value.trim(),desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
-    if(W.gm==uid)run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
+    if(GM())run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
     else{sendReq("org_create",{name:n,otype:ty.value,customType:ct.value.trim(),desc:ds.value.trim()});nm.value="";ds.value="";ct.value=""}
   }},"Organisation gründen");
   return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty,ct),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
@@ -883,7 +952,7 @@ function orgList(gm){
   return box;
 }
 function orgView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const intro=h("div",{class:"box"},h("h2",{},"Internationale Organisationen"),h("p",{class:"muted"},"Organisationen lösen gemeinsame Probleme: Friedensmissionen, humanitäre Hilfe, Vermittlung und Wiederaufbau. Mitglieder zahlen in einen gemeinsamen Fonds ein. Pro 10 Mio. Beitrag gibt es 1 Welt-Ehrenpunkt, und je 5 Ehrenpunkte bringen +1 Einfluss pro Runde."));
   if(gm){
@@ -952,11 +1021,11 @@ const colOf=id=>{if(!id)return"#3b4d63";let n=0;for(const c of id)n=(n*31+c.char
 const SHAPE={nord:"M120,40 L330,30 L400,80 L360,140 L220,150 L130,110 Z",zent:"M250,170 L430,160 L470,230 L400,290 L270,280 L220,220 Z",sued:"M90,250 L230,270 L260,350 L190,400 L90,380 L60,310 Z"};
 const CTR={nord:[245,90],zent:[345,225],sued:[155,330]};
 const regionsAll=()=>Object.values(W.regions||{});
-const pendingClaims=()=>W&&uid&&W.gm==uid?Object.values(W.claims||{}).filter(c=>c.status=="pending").length:0;
+const pendingClaims=()=>W&&uid&&GM()?Object.values(W.claims||{}).filter(c=>c.status=="pending").length:0;
 const sv=(t,a={},...k)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
 const setOwner=(rid,o)=>run(()=>updateDoc(ref(),{["regions."+rid+".owner"]:o||null}));
 function mapView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   let sel=null;
   const svg=sv("svg",{viewBox:"0 0 700 420",role:"img","aria-label":"Weltkarte",style:"width:100%;height:auto;border-radius:12px;background:#0a1624"});
@@ -1147,7 +1216,7 @@ function loadLand(cb){
 const EV={alliance:{c:"#5fcf8a",w:3,d:"",n:"Bündnis"},trade:{c:"#e3a63c",w:2.5,d:"7 4",n:"Handel"},peace:{c:"#6aa6e0",w:2,d:"2 5",n:"Nichtangriff"},other:{c:"#b9b3a5",w:2,d:"4 4",n:"Vertrag"}};
 const ATK_COST=10;
 function worldMapView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const narrow=typeof innerWidth!="undefined"&&innerWidth<700,AR0=narrow?3/2:1000/420,raf=typeof requestAnimationFrame=="function";
   const show={deals:true,spy:true,war:true};
@@ -1332,7 +1401,7 @@ function worldMapView(){
   return[wrap];
 }
 function warView(){
-  const gm=W.gm==uid,me=W.players[uid];
+  const gm=GM(),me=W.players[uid];
   if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
   const list=h("div",{style:"display:grid;gap:12px"});
   const item=(a,who)=>h("div",{class:"item",style:"border-color:"+(a.status=="won"?"#5fcf8a":a.status=="lost"?"#a33":"var(--amber)")},h("b",{},"⚔️ "+(who?a.fromName+" → ":"")+a.toName+" · Einsatz "+a.power),h("small",{class:"muted"},fmtT(a.ts)+" · Runde "+a.round+" · "+({pending:"läuft, Ergebnis nach Rundenende",won:"Sieg",lost:"Niederlage"}[a.status]||a.status)),a.report?h("p",{},a.report.join("\n")):null);
@@ -1418,16 +1487,23 @@ function mineView(){
 
 function dangerBox(){
   return h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Spiel abbrechen"),
-    h("p",{class:"muted"},"Beendet die Welt für alle. Länder, Werte und Weltnews werden gelöscht. Danach kannst du eine neue Welt starten."),
+    h("p",{class:"muted"},"Beendet dieses Spiel für alle seine Spieler. Länder, Werte und Weltnews werden gelöscht, die Spieler können danach ein anderes Spiel wählen."),
     h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
       if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(async()=>{
-        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs]};let b=writeBatch(db),n=0;
+        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs]},members=Object.keys(W.players||{}),gid=curGame;let b=writeBatch(db),n=0;
         for(const d of sn.docs){b.delete(d.ref);if(++n%400==0){await b.commit();b=writeBatch(db)}}
-        await b.commit();await deleteDoc(ref());
+        await b.commit();
+        const b2=writeBatch(db);b2.delete(doc(db,"worlds",gid));b2.delete(doc(db,"games",gid));
+        for(const id of members)b2.update(doc(db,"users",id),{game:""});
+        await b2.commit();
       });
     }},"Spiel jetzt abbrechen")));
 }
 
+function nameBox(){
+  const inp=h("input",{maxlength:"30",value:W.name||""});
+  return h("div",{class:"box"},h("h2",{},"Name des Spiels"),h("label",{},"Name",inp),h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{const v=inp.value.trim();if(!v)return say("Gib dem Spiel einen Namen.");run(()=>updateDoc(ref(),{name:v}))}},"Namen speichern")));
+}
 function seasonBox(){
   const inp=h("input",{type:"number",min:"1",value:String(W.season||1)});
   return h("div",{class:"box"},h("h2",{},"Season"),h("label",{},"Aktuelle Season",inp),
@@ -1512,11 +1588,17 @@ function evalView(){
     h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin)];
 }
 
-$("#create").onclick=()=>{
-  if(!ok()||profile.role!="admin")return say("Nur der Admin kann die Welt erstellen.");
-  const sn=parseInt($("#cseason").value)||1;
-  run(()=>setDoc(ref(),{gm:uid,gmName:profile.name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{},reqs:{}}));
+$("#gcreate").onclick=()=>{
+  if(!GM())return say("Nur Admins können Spiele erstellen.");
+  const name=$("#gname").value.trim()||"Spiel",sn=parseInt($("#gseason").value)||1,id=newId();
+  run(async()=>{
+    const b=writeBatch(db);
+    b.set(doc(db,"worlds",id),{gm:uid,gmName:profile.name,name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{},reqs:{},beats:{}});
+    b.set(doc(db,"games",id),{id,name,status:"lobby",gm:uid,gmName:profile.name,season:sn,round:0,players:0,ts:Date.now()});
+    await b.commit();$("#gname").value="";enterGame(id);
+  });
 };
+$("#backgames").onclick=()=>leave();
 
 let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
 const ok=()=>!!(uid&&profile&&profile.status=="approved");
@@ -1526,16 +1608,16 @@ function show(){
   $("#wait").hidden=!uid||a;
   $("#home").hidden=!a||!!W||inSet;
   $("#game").hidden=!a||!W||inSet;
-  $("#admin").hidden=!a||profile.role!="admin"||!!W||inSet;
+  $("#admin").hidden=!a||!GM()||!!W||inSet;
   $("#settings").hidden=!a||!inSet;
   $("#setbtn").hidden=!a;
-  $("#createrow").hidden=!a||profile.role!="admin";
-  $("#nowld").hidden=!a||profile.role=="admin";
+  $("#newgame").hidden=!a||!GM()||!!W||inSet;
+  $("#backgames").hidden=!a||!GM()||!W;
   $("#userbar").hidden=!uid;
   $("#hero").hidden=a&&!!W&&!inSet;
   $("#fix").hidden=!(uid&&!profile);
-  $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Admin)":""):"";
-  if(profile)$("#hello").textContent="Willkommen, "+profile.name+".";
+  $("#adminhint").textContent=profile&&profile.role=="admin"?"Du bist Hauptadmin: Nur du kannst anderen Admin-Rechte geben oder entziehen.":"Du bist Admin: Du kannst Spiele leiten und Spieler verwalten. Admin-Rechte ändern kann nur der Hauptadmin.";
+  $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Hauptadmin)":profile.role=="coadmin"?" (Admin)":""):"";
   if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="removed"?"Dein Account wurde vom Admin entfernt.":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
 }
 function authUI(){
@@ -1559,7 +1641,7 @@ $("#asub").onclick=()=>run(async()=>{
 });
 $("#mk").onclick=async()=>{
   try{
-    if(!ok()||profile.role!="admin")throw Error("Nur der Admin kann Accounts erstellen.");
+    if(!ok()||!GM())throw Error("Nur Admins können Accounts erstellen.");
     const name=$("#mkname").value.trim(),un=$("#mkuser").value.trim().toLowerCase(),pw=$("#mkpw").value;
     if(!name)throw Error("Gib einen Anzeigenamen ein.");
     if(!/^[a-z0-9._-]{3,20}$/.test(un))throw Error("Benutzername: 3 bis 20 Zeichen, nur Buchstaben, Zahlen, Punkt und Strich.");
@@ -1598,18 +1680,34 @@ function adminWatch(){
     const ord={pending:0,rejected:1,approved:2,removed:3};
     const us=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!=uid).sort((a,b)=>ord[a.status]-ord[b.status]);
     const set=(u,st)=>run(()=>updateDoc(doc(db,"users",u.id),{status:st}));
-    const b=(t,f,alt)=>h("button",{class:"btn"+(alt?" alt":""),type:"button",onclick:f},t);
+    const b=(t,f,alt)=>h("button",{class:"btn mini"+(alt?" alt":""),type:"button",onclick:f},t);
     const lab={pending:"wartet auf Freigabe",approved:"freigegeben",rejected:"abgelehnt",removed:"entfernt"};
-    const rem=u=>{if(!confirm("Account von "+u.name+" wirklich entfernen? Der Spieler wird auch aus der Welt gelöscht."))return;
+    const roleLab={admin:"Hauptadmin",coadmin:"Admin",player:"Spieler"};
+    const gname=id=>{const g=GAMES.find(x=>x.id==id);return g?g.name:id};
+    const fromGame=u=>run(async()=>{
+      const g=u.game;await updateDoc(doc(db,"users",u.id),{game:""});
+      if(g)try{await updateDoc(doc(db,"worlds",g),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()})}catch(e){}
+    });
+    const rem=u=>{if(!confirm("Account von "+u.name+" wirklich entfernen? Der Spieler wird auch aus seinem Spiel gelöscht."))return;
       run(async()=>{
-        await updateDoc(doc(db,"users",u.id),{status:"removed"});
-        if(W&&W.players&&W.players[u.id])await updateDoc(ref(),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()});
+        const g=u.game;await updateDoc(doc(db,"users",u.id),{status:"removed",game:""});
+        if(g)try{await updateDoc(doc(db,"worlds",g),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()})}catch(e){}
       })};
-    const btns=u=>u.status=="approved"?[b("Sperren",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
-      :u.status=="pending"?[b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1)]
-      :u.status=="removed"?[b("Wiederherstellen",()=>set(u,"approved"))]
-      :[b("Annehmen",()=>set(u,"approved")),b("Entfernen",()=>rem(u),1)];
-    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+(u.username||u.email)),h("span",{class:"muted"},lab[u.status]||u.status),
+    const btns=u=>{
+      const L=[],mgr=u.role=="player"||isOwner();
+      if(isOwner()&&u.status=="approved"){
+        if(u.role=="player")L.push(b("Zum Admin machen",()=>{if(confirm(u.name+" zum Admin machen? Admins können Spiele leiten und Spieler entfernen."))run(()=>updateDoc(doc(db,"users",u.id),{role:"coadmin"}))}));
+        else if(u.role=="coadmin")L.push(b("Admin entziehen",()=>{if(confirm(u.name+" die Admin-Rechte entziehen?"))run(()=>updateDoc(doc(db,"users",u.id),{role:"player"}))},1));
+      }
+      if(u.game)L.push(b("Aus Spiel nehmen",()=>fromGame(u),1));
+      if(!mgr)return L;
+      if(u.status=="approved")L.push(b("Sperren",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1));
+      else if(u.status=="pending")L.push(b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1));
+      else if(u.status=="removed")L.push(b("Wiederherstellen",()=>set(u,"approved")));
+      else L.push(b("Annehmen",()=>set(u,"approved")),b("Entfernen",()=>rem(u),1));
+      return L;
+    };
+    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+(u.username||u.email)),h("span",{class:"muted"},(roleLab[u.role]||u.role)+" · "+(lab[u.status]||u.status)+(u.game?" · Spiel: "+gname(u.game):"")),
       h("div",{class:"row",style:"margin-top:6px"},...btns(u))));
     $("#userlist").replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine weiteren Accounts.")]));
   },e=>say(e.message));
@@ -1617,13 +1715,14 @@ function adminWatch(){
 
 onAuthStateChanged(auth,u=>{
   $("#boot").hidden=true;
-  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubG&&unsubG();unsubG=null;GAMES=[];curGame=null;clearInterval(beatT);beatT=0;gameGone=false;migrated=false;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
   if(!u){uid=null;W=null;authUI();show();return}
   uid=u.uid;show();
   unsubU=onSnapshot(doc(db,"users",uid),s=>{
     const was=ok();profile=s.exists()?s.data():null;show();
-    if(ok()&&!was)listen();
-    if(ok()&&profile.role=="admin"&&!unsubA)adminWatch();
+    if(ok()&&!was){watchGames();migrateLegacy()}
+    if(ok()&&GM()&&!unsubA)adminWatch();
+    syncPlayerGame();renderHome();
   },e=>say("Fehler: "+e.message));
 });
 authUI();
