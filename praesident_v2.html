@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRÄSIDENT</title>
+<meta name="theme-color" content="#07111e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8C%8D%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,800&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07111e;--bg2:#0d1b2a;--panel:rgba(18,36,56,.78);--line:#223c57;--line2:#34597c;--paper:#f2eddf;--mute:#a9b7c6;--amber:#e8b04b;--amber2:#f4cd7c;--teal:#4fb3a9;--red:#e5645a;--green:#5fcf8a;--ink:#1b1812;--r:16px}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;max-width:100%;overflow-x:hidden}
+body{font:16px/1.55 Karla,system-ui,sans-serif;color:var(--paper);min-height:100vh;background:var(--bg);overflow-x:hidden;overflow-x:clip;max-width:100%;overflow-wrap:break-word}
+main,main>*,#view,#view>*,.box,.box>*,.row,.bar,details,details>*{min-width:0}
+img,svg,textarea,input,select{max-width:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1200px 600px at 50% -10%,#1d3d5f 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#15324d 0%,transparent 55%),linear-gradient(180deg,var(--bg2),var(--bg))}
+main{max-width:980px;margin:0 auto;padding:14px 14px 120px;display:grid;gap:16px}
+:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
+[hidden]{display:none!important}
+::selection{background:var(--amber);color:var(--ink)}
+.hero{text-align:center;padding:22px 0 4px;display:grid;gap:6px;justify-items:center}
+.globe{font-size:46px;line-height:1;filter:drop-shadow(0 6px 18px rgba(79,179,169,.5));animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{font:800 clamp(40px,10vw,76px)/1 "Bodoni Moda",Georgia,serif;letter-spacing:.03em;background:linear-gradient(180deg,#fff8e4,#e8b04b);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:600 22px/1.2 "Bodoni Moda",Georgia,serif;color:#fff6df}
+h3{font:600 19px "Bodoni Moda",Georgia,serif}
+.motto{color:var(--amber2);letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+input,select,textarea,button{font:inherit;border-radius:12px;border:1px solid var(--line2);padding:11px 14px;transition:border-color .15s,background .15s,transform .08s,box-shadow .15s}
+input,select,textarea{background:#0b1829;color:var(--paper);width:100%}
+input::placeholder,textarea::placeholder{color:#7f93a8}
+input:focus,select:focus,textarea:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(232,176,75,.18);outline:none}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--amber) 50%),linear-gradient(135deg,var(--amber) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:38px}
+textarea{min-height:150px;resize:vertical}
+label{display:grid;gap:5px;font-weight:600;font-size:14px;color:var(--mute)}
+label>input,label>select,label>textarea{color:var(--paper);font-weight:400;font-size:16px}
+button{cursor:pointer}
+.btn{background:linear-gradient(180deg,#f2c262,#d9992f);color:var(--ink);font-weight:700;border-color:#f6d58f;box-shadow:0 4px 14px rgba(217,153,47,.25)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:rgba(255,255,255,.04);color:var(--paper);border:1px solid var(--line2);box-shadow:none}
+.btn.alt:hover{background:rgba(255,255,255,.09);border-color:var(--amber)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.mini{padding:6px 12px;font-size:14px;border-radius:10px}
+.box{background:rgba(16,32,50,.94);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:18px;display:grid;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:rise .25s ease-out}
+@keyframes rise{from{opacity:0}}
+@keyframes toast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#view{display:grid;gap:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hudwrap{position:sticky;top:0;z-index:35;background:rgba(8,18,31,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hud .who{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.hud .who>div{min-width:0}
+.hud .fl{font-size:32px;line-height:1}
+.hud b{display:block;line-height:1.15;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud small{opacity:.7}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:linear-gradient(180deg,#f2c262,#d9992f);color:var(--ink);font-weight:700;border-radius:999px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.pill.soft{background:rgba(255,255,255,.07);color:var(--paper);border:1px solid var(--line2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs.sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}
+.tabs.sub::-webkit-scrollbar{display:none}
+.tab{background:rgba(255,255,255,.04);color:var(--paper);border:1px solid var(--line2);white-space:normal;text-align:left;max-width:100%;min-width:0}
+.tab.on{background:var(--paper);color:var(--ink);font-weight:700;border-color:var(--paper)}
+.tabs.sub .tab{font-size:14px;padding:7px 13px;border-radius:999px;background:transparent;white-space:nowrap;text-align:center;flex:0 0 auto}
+.tabs.sub .tab.on{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+#tabs .tab{text-align:center;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;border-radius:14px;font-weight:700;position:relative}
+#tabs .ic{font-size:20px;line-height:1}
+#tabs .bd{background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.sk{display:grid;gap:3px;text-align:left;background:#0b1829;color:var(--paper);border:2px solid var(--line);border-radius:14px}
+.sk span{font-size:14px;opacity:.8}
+.sk:hover{border-color:var(--line2)}
+.sk.on{border-color:var(--amber);background:rgba(232,176,75,.1)}
+.item{background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:10px 14px}
+.item b{display:block}
+.item p,.news p{white-space:pre-wrap;overflow-wrap:anywhere}
+.news{background:rgba(255,255,255,.03);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:12px 16px}
+.muted{opacity:.72;color:var(--mute)}
+small.muted{display:block;font-size:13px}
+.msg{min-height:0}
+.msg:not(:empty){position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 24px));z-index:80;background:rgba(43,34,16,.97);color:#ffe3a6;border:1px solid var(--amber);border-radius:14px;padding:12px 16px;box-shadow:0 12px 34px rgba(0,0,0,.55);cursor:pointer;animation:toast .2s ease-out}
+details{background:rgba(16,32,50,.94);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:14px 18px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--amber);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details p,details ol{margin-top:10px}
+ol{padding-left:22px}
+.code{font:800 28px "Bodoni Moda",Georgia,serif;letter-spacing:.12em;color:var(--amber)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:2px;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}
+.stat i{grid-row:span 2;font-style:normal;font-size:26px}
+.stat span{font-size:13px;color:var(--mute)}
+.stat b{font:700 22px "Bodoni Moda",Georgia,serif;color:#fff6df}
+.meter{grid-column:1/-1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:6px}
+.meter>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--green))}
+.stat:not(:has(i)){grid-template-columns:1fr}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.flow{animation:flow 1s linear infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(3.2);opacity:0}}
+.pulse{animation:pulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.flow,.pulse,.globe,.box{animation:none}}
+.mapbox{position:relative}
+.mapwrap.full{position:fixed;inset:0;z-index:90;border-radius:0;border:0;background:#06101d;padding:8px;display:flex;flex-direction:column;gap:8px;overflow:hidden;animation:none}
+.mapwrap.full svg{aspect-ratio:auto!important;flex:1 1 auto;min-height:0;height:auto;touch-action:none!important;border-radius:10px}
+.mapwrap.full canvas{aspect-ratio:auto!important;flex:1 1 0;height:0;min-height:0;touch-action:none!important;border-radius:10px}
+.mapwrap.full .hide-full{display:none}
+.mapwrap.full .mapinfo{max-height:32vh;overflow:auto}
+.mapctl select{width:auto;min-width:0;flex:1 1 150px}
+.mapinfo{display:grid;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.clist{max-height:48vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;padding:2px}
+.cbtn{display:flex;align-items:center;gap:10px;text-align:left;background:#0b1829;color:var(--paper);border:2px solid var(--line);border-radius:12px;padding:9px 12px}
+.cbtn .fl{font-size:26px;line-height:1}
+.cbtn:hover:not(:disabled){border-color:var(--line2)}
+.cbtn.on{border-color:var(--amber);background:rgba(232,176,75,.12)}
+.cbtn:disabled{opacity:.4;cursor:not-allowed}
+.log{max-height:56vh;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;padding:4px 2px;overscroll-behavior:contain}
+.msg2{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;max-width:88%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.msg2.me{justify-self:end;border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,rgba(232,176,75,.24),rgba(232,176,75,.1));border-color:rgba(232,176,75,.55)}
+.msg2 b{font-size:13px;color:var(--amber2)}
+.msg2 p{white-space:pre-wrap;overflow-wrap:anywhere}
+#auth,#wait,#settings{max-width:480px;width:100%;margin:0 auto}
+#home>.box:first-child{text-align:center;justify-items:center}
+.userbar{opacity:.95}
+@media (max-width:720px){
+  main{padding:10px 10px 104px;gap:12px}
+  #game{gap:12px!important}
+  #view{gap:12px}
+  .hero{padding:10px 0 0}
+  .globe{font-size:34px}
+  .hudwrap{padding:8px 10px;border-radius:14px}
+  .hud{flex-wrap:nowrap}
+  .hud .fl{font-size:26px}
+  .hud small{display:none}
+  .chips{flex-wrap:nowrap;gap:4px}
+  .pill{font-size:12px;padding:2px 9px}
+  .tabs.sub{margin-top:6px}
+  .tabs.sub .tab{font-size:13px;padding:6px 11px}
+  .userbar #who{display:none}
+  .userbar{justify-content:flex-end}
+  .userbar .btn{padding:6px 12px;font-size:13px}
+  h2{font-size:20px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:8px 10px}
+  .stat b{font-size:19px}
+  .skills{grid-template-columns:1fr}
+  .clist{grid-template-columns:repeat(2,minmax(0,1fr));max-height:50vh}
+  .cbtn{padding:8px 10px;font-size:14px}
+  .cbtn .fl{font-size:22px}
+  .msg2{max-width:94%}
+  .log{max-height:48vh}
+  textarea{min-height:110px}
+  .row>.btn{flex:1 1 auto}
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:rgba(7,17,30,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line2);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  #tabs .tab{flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;border:0;background:transparent;border-radius:12px;color:var(--mute)}
+  #tabs .tab.on{background:rgba(232,176,75,.16);color:var(--amber2)}
+  #tabs .ic{font-size:22px}
+  #tabs .bd{position:absolute;top:2px;right:18%}
+  .box{padding:14px}
+  .hud b{font-size:16px}
+}
+
+/* ===== Design v2: ruhiger, klarer, hochwertiger ===== */
+*{scrollbar-width:thin;scrollbar-color:#34597c transparent}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 68% 42%,#cfe3ff 50%,transparent 52%),radial-gradient(1.4px 1.4px at 38% 78%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 88% 12%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 52% 8%,#ffe9b8 50%,transparent 52%),radial-gradient(1.2px 1.2px at 80% 88%,#cfe3ff 50%,transparent 52%);background-size:360px 360px}
+@keyframes rise2{from{opacity:0;transform:translateY(10px)}}
+.box{background:linear-gradient(180deg,rgba(26,50,76,.9),rgba(12,26,41,.94));border:1px solid rgba(255,255,255,.09);box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.07);animation:rise2 .3s ease-out both}
+.box>h2:first-child{display:flex;align-items:center;gap:10px}
+.box>h2:first-child::before{content:"";width:4px;height:1.05em;border-radius:3px;background:linear-gradient(var(--amber2),var(--amber));flex:none}
+.hero2>div>h2::before,.hero2>h2::before{display:none}
+.mapwrap.full{animation:none!important}
+button{min-height:44px}
+.mini{min-height:38px}
+.btn{border-radius:14px;letter-spacing:.01em;box-shadow:0 6px 18px rgba(217,153,47,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn.alt{box-shadow:none}
+.item{border-radius:14px;background:linear-gradient(90deg,rgba(79,179,169,.08),rgba(255,255,255,.02))}
+.news{border-radius:14px;background:linear-gradient(90deg,rgba(232,176,75,.09),rgba(255,255,255,.02))}
+.hudwrap{background:linear-gradient(180deg,rgba(13,28,45,.97),rgba(8,18,31,.96));border-color:var(--line2)}
+.hud .fl{filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
+#tabs{gap:8px}
+#tabs .tab{border-radius:16px;transition:background .15s,color .15s,transform .1s}
+#tabs .tab.on{background:linear-gradient(180deg,#fff7e0,#f2eddf);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.tabs.sub .tab.on{box-shadow:0 4px 12px rgba(232,176,75,.35)}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.stat i{filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.hero2{position:relative;overflow:hidden;display:flex;gap:18px;align-items:center;background:radial-gradient(520px 220px at 0 0,rgba(232,176,75,.25),transparent 62%),radial-gradient(420px 260px at 100% 100%,rgba(79,179,169,.2),transparent 60%),linear-gradient(160deg,#1e4268,#0d2034)}
+.hero2 .bigfl{font-size:68px;line-height:1;filter:drop-shadow(0 8px 16px rgba(0,0,0,.45));flex:none}
+.hero2 h2{font-size:30px;line-height:1.1}
+.badge{display:inline-flex;align-items:center;gap:6px;align-self:start;justify-self:start;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700}
+.badge.ok{background:rgba(95,207,138,.14);color:var(--green);border:1px solid rgba(95,207,138,.5)}
+.badge.open{background:rgba(232,176,75,.14);color:var(--amber2);border:1px solid rgba(232,176,75,.5)}
+.todo{display:grid;gap:8px}
+.todo button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--paper);width:100%}
+.todo button:hover{border-color:var(--amber);background:rgba(255,255,255,.07)}
+.todo .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;flex:none;background:rgba(255,255,255,.08)}
+.todo .ok .dot{background:var(--green);color:#06210f}
+.todo .open .dot{background:var(--amber);color:var(--ink)}
+.todo b{display:block;line-height:1.25}
+.todo small{display:block}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.qa button{position:relative;display:grid;gap:6px;justify-items:start;text-align:left;padding:14px 12px;border-radius:16px;min-height:88px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid var(--line2);color:var(--paper)}
+.qa button:hover{transform:translateY(-2px);border-color:var(--amber);box-shadow:0 10px 22px rgba(0,0,0,.3)}
+.qa .qi{font-size:30px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.qa .ql{font-weight:700;line-height:1.2}
+.qa .bd{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;border-radius:999px;font-size:12px;font-weight:700;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px}
+.chips2{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:6px 14px;border-radius:999px;font-size:14px;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--paper)}
+.chip:hover{border-color:var(--amber);background:rgba(232,176,75,.12)}
+@media (max-width:720px){
+  #tabs{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  #tabs .tab{position:relative;min-height:54px}
+  #tabs .tab.on{background:rgba(232,176,75,.16);box-shadow:none}
+  #tabs .tab.on::before{content:"";position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:var(--amber)}
+  .hero2{gap:12px}.hero2 .bigfl{font-size:52px}.hero2 h2{font-size:24px}
+  .qa{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .qa button{min-height:80px;padding:12px 10px;font-size:14px}
+  .qa .qi{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){.box{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero" id="hero"><div class="globe" aria-hidden="true">🌍</div><h1>PRÄSIDENT</h1><p class="motto">Die Welt gehört den Spielern.</p></header>
+  <div class="box" id="boot" style="max-width:480px;margin:0 auto;text-align:center">Lade ...</div>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div class="bar userbar" id="userbar" hidden><span id="who"></span><div class="row"><button class="btn alt" id="backgames" type="button" hidden>← Alle Spiele</button><button class="btn alt" id="setbtn" type="button">Einstellungen</button><button class="btn alt" id="logout" type="button">Abmelden</button></div></div>
+
+  <section id="auth" class="box" hidden>
+    <h2 id="atitle">Anmelden</h2>
+    <label hidden>Dein Name<input id="aname" maxlength="16" autocomplete="nickname"></label>
+    <label>E-Mail oder Benutzername<input id="aemail" autocapitalize="none" autocomplete="username"></label>
+    <label>Passwort<input id="apw" type="password" autocomplete="current-password"></label>
+    <div class="row"><button class="btn" id="asub" type="button">Anmelden</button><button class="btn alt" id="amode" type="button">Neuen Account erstellen</button></div>
+    <p class="muted">Neue Accounts müssen vom Admin freigegeben werden.</p>
+  </section>
+
+  <section id="settings" class="box" hidden>
+    <h2>Einstellungen</h2>
+    <label>Dein Name<input id="sname" maxlength="16" autocomplete="nickname"></label>
+    <div class="row"><button class="btn" id="ssave" type="button">Name speichern</button><button class="btn alt" id="sback" type="button">Zurück</button></div>
+  </section>
+
+  <section id="wait" class="box" hidden><h2>Fast geschafft</h2><p id="waitmsg"></p><div class="row"><button class="btn" id="fix" type="button" hidden>Account jetzt anlegen</button></div></section>
+
+  <section id="home" class="grid" hidden style="display:grid;gap:18px">
+    <div class="box" id="homebox"></div>
+    <div class="box" id="newgame" hidden>
+      <h2>Neues Spiel starten</h2>
+      <label>Name des Spiels<input id="gname" maxlength="30" placeholder="z. B. Spiel Samstag"></label>
+      <label>Season<input id="gseason" type="number" min="1" value="1"></label>
+      <div class="row"><button class="btn" id="gcreate" type="button">Spiel erstellen</button></div>
+    </div>
+    <details>
+      <summary>Was ist PRÄSIDENT?</summary>
+      <p>Ein rundenbasiertes Strategiespiel: Jeder Spieler führt ein eigenes Land. Du baust deine Wirtschaft auf, entwickelst dein Militär, erforschst Technologien, schließt Bündnisse, handelst und verhandelst. Daneben gibt es NPC-Länder, die der Spielleiter steuert. Sie haben eigene Interessen und reagieren auf die Spieler.</p>
+      <p>Es gibt keinen vorgeschriebenen Weg zum Erfolg. Du entscheidest, welche Ziele dein Land verfolgt.</p>
+    </details>
+    <details>
+      <summary>Die Geschichte: Der Wiederaufstieg</summary>
+      <p>Fünf Jahre sind vergangen, seit eine gewaltige Wirtschaftskrise die Welt erschütterte: „Der Schwarze Monat“. Banken brachen zusammen, Handelsbeziehungen wurden zerstört, viele Länder verloren ihren Wohlstand.</p>
+      <p>Jetzt bauen die Nationen ihre Wirtschaft wieder auf. Alte Bündnisse werden neu verhandelt, und der Wettbewerb um Rohstoffe, Energie und Einfluss wächst. Die Welt steht an einem Wendepunkt, und jede Nation entscheidet selbst, wie ihre Zukunft aussieht.</p>
+    </details>
+    <details>
+      <summary>So läuft eine Runde</summary>
+      <ol>
+        <li>Du teilst deine Entscheidungen und Aktionen mit.</li>
+        <li>Der Spielleiter wertet sie aus, und die NPC-Länder handeln selbstständig.</li>
+        <li>Die wichtigsten Ereignisse erscheinen in den Weltnews.</li>
+        <li>Die nächste Runde beginnt. Entscheidungen können langfristige Folgen haben.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section id="admin" class="box" hidden>
+    <h2>Accounts und Admins</h2>
+    <p class="muted" id="adminhint"></p>
+    <details>
+      <summary>Account ohne E-Mail erstellen</summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <label>Anzeigename<input id="mkname" maxlength="16"></label>
+        <label>Benutzername<input id="mkuser" maxlength="20" autocapitalize="none" autocomplete="off"></label>
+        <label>Passwort (mindestens 6 Zeichen)<input id="mkpw" autocomplete="off"></label>
+        <div class="row"><button class="btn" id="mk" type="button">Account erstellen</button></div>
+        <p class="muted">Der Account ist sofort freigegeben. Gib dem Spieler Benutzername und Passwort, er meldet sich damit an.</p>
+      </div>
+    </details>
+    <div id="userlist" style="display:grid;gap:12px"></div>
+  </section>
+
+  <section id="game" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="hudwrap">
+      <div class="hud">
+        <div class="who"><span class="fl" id="hudfl" aria-hidden="true"></span><div><b id="role"></b><small id="hudsub"></small></div></div>
+        <div class="chips"><span class="pill" id="rnd"></span><span class="pill soft" id="wc"></span><span class="pill soft" id="hudmoney" hidden></span></div>
+      </div>
+      <div class="tabs sub" id="subtabs" role="group" aria-label="Unterbereiche"></div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Bereiche"></div>
+    <div id="view"></div>
+  </section>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,runTransaction,arrayUnion,collection,writeBatch,addDoc,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const cfg={
+  apiKey:"AIzaSyBXQLR65HjCwBcz6Os8Ri01qVIondrLbLQ",
+  authDomain:"praesident-623df.firebaseapp.com",
+  projectId:"praesident-623df",
+  storageBucket:"praesident-623df.firebasestorage.app",
+  messagingSenderId:"288000096749",
+  appId:"1:288000096749:web:8032fd097a812ad2f88fe4"
+};
+const app=initializeApp(cfg);
+const db=getFirestore(app), auth=getAuth(app);
+
+const SK=[
+ {k:"mil",i:"⚔️",n:"Militär",d:"Günstigere militärische Produktion, Schwerpunkt auf Streitkräften und Verteidigung."},
+ {k:"wir",i:"💰",n:"Wirtschaft",d:"Höhere Einnahmen und Vorteile bei der wirtschaftlichen Entwicklung."},
+ {k:"tec",i:"🔬",n:"Technologie",d:"Schnellere Forschung und Vorteile bei technischen Entwicklungen."},
+ {k:"dip",i:"🤝",n:"Diplomatie",d:"Mehr diplomatischer Einfluss, Vorteile bei Verhandlungen und Bündnissen."},
+ {k:"geh",i:"🕵️",n:"Geheimdienst",d:"Effektivere Geheimdienstaktionen und Vorteile bei der Informationsbeschaffung."}
+];
+const skName=k=>{const s=SK.find(x=>x.k==k);return s?s.i+" "+s.n:"keine Fähigkeit"};
+
+const COUNTRIES="Afghanistan|Ägypten|Albanien|Algerien|Andorra|Angola|Antigua und Barbuda|Äquatorialguinea|Argentinien|Armenien|Aserbaidschan|Äthiopien|Australien|Bahamas|Bahrain|Bangladesch|Barbados|Belgien|Belize|Benin|Bhutan|Bolivien|Bosnien und Herzegowina|Botswana|Brasilien|Brunei|Bulgarien|Burkina Faso|Burundi|Chile|China|Costa Rica|Dänemark|Deutschland|Dominica|Dominikanische Republik|Dschibuti|Ecuador|El Salvador|Elfenbeinküste|Eritrea|Estland|Eswatini|Fidschi|Finnland|Frankreich|Gabun|Gambia|Georgien|Ghana|Grenada|Griechenland|Guatemala|Guinea|Guinea-Bissau|Guyana|Haiti|Honduras|Indien|Indonesien|Irak|Iran|Irland|Island|Israel|Italien|Jamaika|Japan|Jemen|Jordanien|Kambodscha|Kamerun|Kanada|Kap Verde|Kasachstan|Katar|Kenia|Kirgisistan|Kiribati|Kolumbien|Komoren|Kongo (Demokratische Republik)|Kongo (Republik)|Kroatien|Kuba|Kuwait|Laos|Lesotho|Lettland|Libanon|Liberia|Libyen|Liechtenstein|Litauen|Luxemburg|Madagaskar|Malawi|Malaysia|Malediven|Mali|Malta|Marokko|Marshallinseln|Mauretanien|Mauritius|Mexiko|Mikronesien|Moldau|Monaco|Mongolei|Montenegro|Mosambik|Myanmar|Namibia|Nauru|Nepal|Neuseeland|Nicaragua|Niederlande|Niger|Nigeria|Nordkorea|Nordmazedonien|Norwegen|Oman|Österreich|Osttimor|Pakistan|Palau|Panama|Papua-Neuguinea|Paraguay|Peru|Philippinen|Polen|Portugal|Ruanda|Rumänien|Russland|Salomonen|Sambia|Samoa|San Marino|São Tomé und Príncipe|Saudi-Arabien|Schweden|Schweiz|Senegal|Serbien|Seychellen|Sierra Leone|Simbabwe|Singapur|Slowakei|Slowenien|Somalia|Spanien|Sri Lanka|St. Kitts und Nevis|St. Lucia|St. Vincent und die Grenadinen|Südafrika|Sudan|Südkorea|Südsudan|Suriname|Syrien|Tadschikistan|Tansania|Thailand|Togo|Tonga|Trinidad und Tobago|Tschad|Tschechien|Tunesien|Türkei|Turkmenistan|Tuvalu|Uganda|Ukraine|Ungarn|Uruguay|Usbekistan|Vanuatu|Vatikanstadt|Venezuela|Vereinigte Arabische Emirate|Vereinigte Staaten|Vereinigtes Königreich|Vietnam|Weißrussland|Zentralafrikanische Republik|Zypern|Grönland".split("|");
+const ISO="AF|EG|AL|DZ|AD|AO|AG|GQ|AR|AM|AZ|ET|AU|BS|BH|BD|BB|BE|BZ|BJ|BT|BO|BA|BW|BR|BN|BG|BF|BI|CL|CN|CR|DK|DE|DM|DO|DJ|EC|SV|CI|ER|EE|SZ|FJ|FI|FR|GA|GM|GE|GH|GD|GR|GT|GN|GW|GY|HT|HN|IN|ID|IQ|IR|IE|IS|IL|IT|JM|JP|YE|JO|KH|CM|CA|CV|KZ|QA|KE|KG|KI|CO|KM|CD|CG|HR|CU|KW|LA|LS|LV|LB|LR|LY|LI|LT|LU|MG|MW|MY|MV|ML|MT|MA|MH|MR|MU|MX|FM|MD|MC|MN|ME|MZ|MM|NA|NR|NP|NZ|NI|NL|NE|NG|KP|MK|NO|OM|AT|TL|PK|PW|PA|PG|PY|PE|PH|PL|PT|RW|RO|RU|SB|ZM|WS|SM|ST|SA|SE|CH|SN|RS|SC|SL|ZW|SG|SK|SI|SO|ES|LK|KN|LC|VC|ZA|SD|KR|SS|SR|SY|TJ|TZ|TH|TG|TO|TT|TD|CZ|TN|TR|TM|TV|UG|UA|HU|UY|UZ|VU|VA|VE|AE|US|GB|VN|BY|CF|CY|GL".split("|");
+const flagOf=n=>{const i=COUNTRIES.indexOf(n);return i<0?"":String.fromCodePoint(...[...ISO[i]].map(c=>127397+c.charCodeAt(0)))};
+const cname=n=>{const f=flagOf(n);return f?f+" "+n:n};
+const mn=m=>m.country?cname(m.country):m.name;
+const STAT=[
+ {k:"money",i:"💰",n:"Staatskasse",u:"Mio."},
+ {k:"debt",i:"🏦",n:"Schulden",u:"Mio."},
+ {k:"income",i:"📈",n:"Einnahmen pro Runde",u:"Mio."},
+ {k:"military",i:"⚔️",n:"Militär"},
+ {k:"research",i:"🔬",n:"Forschung"},
+ {k:"influence",i:"🤝",n:"Einfluss"},
+ {k:"intel",i:"🕵️",n:"Geheimdienst"},
+ {k:"stability",i:"🏛️",n:"Stabilität",u:"%"},
+ {k:"honor",i:"🏅",n:"Welt-Ehrenpunkte"}
+];
+const BASE={money:100,debt:0,income:20,military:10,research:5,influence:10,intel:5,stability:70,honor:0};
+const BON={
+ mil:"Fähigkeit Militär: Militär-Investitionen kosten 25 % weniger.",
+ wir:"Fähigkeit Wirtschaft: Deine Einnahmen sind jede Runde 25 % höher.",
+ tec:"Fähigkeit Technologie: Du sammelst pro Runde 3 statt 2 Forschungspunkte, und Forschungs-Investitionen wirken 50 % stärker.",
+ dip:"Fähigkeit Diplomatie: Dein Einfluss wächst pro Runde um 2 statt 1.",
+ geh:"Fähigkeit Geheimdienst: Deine Geheimdienst-Missionen haben 15 % mehr Erfolgschance."
+};
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x=="class")e.className=v;else if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
+let mt=0;
+const say=t=>{const m=$("#msg");m.textContent=t||"";clearTimeout(mt);if(t)mt=setTimeout(()=>{if(m.textContent==t)m.textContent=""},7000)};
+$("#msg").onclick=()=>say("");
+
+let uid,code,W,unsub,tab,viewKey="",ups=[],seenRound=-1,draft={act:null,news:""};
+const ref=()=>doc(db,"worlds",curGame);
+const reg=f=>ups.push(f);
+const AE={"auth/email-already-in-use":"Diese E-Mail ist schon registriert.","auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/missing-password":"Gib ein Passwort ein.","auth/operation-not-allowed":"Aktiviere in Firebase unter Authentication die Anmeldung mit E-Mail/Passwort."};
+const run=async f=>{try{await f();say("")}catch(e){say(AE[e.code]||e.message)}};
+
+let joining=false;
+const lastTab={};
+function beat(){if(W&&GM()&&curGame)updateDoc(ref(),{["beats."+uid]:Date.now()}).catch(()=>{})}
+function syncRegistry(){
+  if(!W||!curGame||!lead())return;
+  const g=GAMES.find(x=>x.id==curGame),want={name:W.name||"Spiel",status:W.status,season:W.season||1,round:W.round||0,players:Object.keys(W.players||{}).length};
+  if(g&&Object.keys(want).every(k=>g[k]==want[k]))return;
+  setDoc(doc(db,"games",curGame),{id:curGame,gm:W.gm||uid,gmName:W.gmName||"",ts:(g&&g.ts)||Date.now(),...want},{merge:true}).catch(()=>{});
+}
+function listen(){
+  unsub&&unsub();viewKey="";tab=null;gameGone=false;
+  unsub=onSnapshot(ref(),s=>{
+    W=s.exists()?s.data():null;
+    if(!W){
+      viewKey="";seenRound=-1;draft={act:null,news:""};gameGone=true;
+      if(GM()){say("Dieses Spiel gibt es nicht mehr.");leave();return}
+    }
+    ensureStats();
+    processReqs();
+    if(W&&GM()&&!beatT){beat();beatT=setInterval(beat,20000)}
+    if(W)syncRegistry();
+    if(W&&ok()){if(!unsubM)watchMsgs()}else{unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[]}
+    if(W&&!GM()&&!W.players[uid]&&!joining&&ok()){
+      joining=true;
+      updateDoc(ref(),{["players."+uid]:{name:profile.name,country:"",skill:""}}).catch(e=>say(e.message)).finally(()=>joining=false);
+    }
+    render();renderHome();
+  },e=>say("Verbindungsproblem: "+e.message));
+}
+function enterGame(id){
+  if(curGame==id&&unsub)return;
+  leave();curGame=id;listen();
+}
+function leave(){
+  unsub&&unsub();unsub=null;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;W=null;viewKey="";
+  clearInterval(beatT);beatT=0;curGame=null;
+  render();renderHome();
+}
+function watchGames(){
+  unsubG&&unsubG();
+  unsubG=onSnapshot(collection(db,"games"),sn=>{GAMES=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));renderHome();syncRegistry()},e=>say("Spiele: "+e.message));
+}
+function syncPlayerGame(){
+  if(!ok()||GM())return;
+  const g=profile.game||"";
+  if(g&&g!=curGame)enterGame(g);else if(!g&&curGame)leave();
+}
+async function migrateLegacy(){
+  if(!GM()||migrated)return;migrated=true;
+  try{
+    if((await getDoc(doc(db,"games","main"))).exists())return;
+    const w=await getDoc(doc(db,"worlds","main"));if(!w.exists())return;
+    const d=w.data(),b=writeBatch(db);
+    b.set(doc(db,"games","main"),{id:"main",name:d.name||"Hauptspiel",status:d.status,gm:d.gm||uid,gmName:d.gmName||"",season:d.season||1,round:d.round||0,players:Object.keys(d.players||{}).length,ts:Date.now()});
+    b.update(doc(db,"worlds","main"),{name:d.name||"Hauptspiel"});
+    for(const pid of Object.keys(d.players||{}))b.update(doc(db,"users",pid),{game:"main"});
+    await b.commit();
+  }catch(e){}
+}
+const GST={lobby:"wartet auf den Start",running:"läuft"};
+function gameInfo(g){return(GST[g.status]||g.status)+(g.status=="running"?" · Runde "+(g.round||0):"")+" · Season "+(g.season||1)+" · "+(g.players||0)+" Spieler"}
+function renderHome(){
+  const box=$("#homebox");if(!box||!ok())return;
+  const kids=[];
+  if(GM()){
+    kids.push(h("h2",{},"🎮 Spiele"),h("p",{class:"muted"},"Du kannst mehrere Spiele gleichzeitig laufen lassen und in jedes eintreten. Jeder Spieler ist immer nur in einem Spiel."));
+    kids.push(...(GAMES.length?GAMES.map(g=>h("div",{class:"item"},h("b",{},g.name||"Spiel"),h("small",{class:"muted"},gameInfo(g)+(g.gmName?" · von "+g.gmName:"")),h("div",{class:"row",style:"margin-top:6px"},dbtn("Betreten",()=>enterGame(g.id))))):[h("p",{class:"muted"},"Noch kein Spiel. Starte unten das erste.")]));
+  }else if(gameGone){
+    kids.push(h("h2",{},"Dein Spiel wurde beendet"),h("p",{class:"muted"},"Du kannst jetzt ein anderes Spiel wählen."),h("div",{class:"row"},dbtn("Anderes Spiel wählen",()=>run(()=>updateDoc(doc(db,"users",uid),{game:""})))));
+  }else if(profile.game){
+    kids.push(h("h2",{},"Spiel wird geladen ..."));
+  }else{
+    kids.push(h("h2",{},"Spiel wählen"),h("p",{class:"muted"},"Wähle ein Spiel. Du kannst nur in einem Spiel sein, und nur ein Admin kann dich später in ein anderes verschieben."));
+    const open=GAMES.filter(g=>g.status=="lobby"||g.status=="running");
+    kids.push(...(open.length?open.map(g=>h("div",{class:"item"},h("b",{},g.name||"Spiel"),h("small",{class:"muted"},gameInfo(g)),h("div",{class:"row",style:"margin-top:6px"},dbtn("Beitreten",()=>{if(confirm("Spiel „"+(g.name||"Spiel")+"“ beitreten? Danach kannst du nicht selbst wechseln."))run(()=>updateDoc(doc(db,"users",uid),{game:g.id}))})))):[h("p",{class:"muted"},"Zurzeit gibt es kein offenes Spiel. Sobald ein Admin eines startet, erscheint es hier.")]));
+  }
+  box.replaceChildren(...kids);
+}
+
+function render(){
+  show();
+  if(!W||!ok())return;
+  const gm=GM(),me=W.players[uid],lobby=W.status=="lobby";
+  if(W.round!=seenRound){seenRound=W.round;draft.act=null}
+  $("#rnd").textContent=lobby?"Vorbereitung":"Runde "+W.round;
+  $("#wc").textContent="Season "+(W.season||1);
+  $("#role").textContent=gm?(W.name||"Spielleiter"):(me&&me.country?me.country:"Land wählen");
+  $("#hudsub").textContent=gm?"Spielleitung":"Präsident "+(me?me.name:"");
+  $("#hudfl").textContent=gm?"🧭":((me&&me.country&&flagOf(me.country))||"🏳️");
+  const ms=!gm&&me&&W.stats&&W.stats[uid]?W.stats[uid].money:null;
+  $("#hudmoney").hidden=ms==null;if(ms!=null)$("#hudmoney").textContent="💰 "+ms+" Mio.";
+  const B={chat:totalUnread(),deals:openDeals(),bank:pendingLoans(),spy:pendingOps(),org:pendingProjects(),map:pendingClaims()};
+  const dip=[["deals","📜 Abkommen"],["spy","🕵️ Geheimdienst"],["war","⚔️ Militär"],["org","🌐 Organisationen"]];
+  const wld=[["wmap","🌍 Globus"],["news","Weltnews"],["land","Länder"]],eco=[["bank","🏦 Weltbank"],["map","🗺️ Gebiete"]];
+  const G=gm?[["🧭 Leitung",[["eval","Auswertung"],["stats","Länderwerte"],["set","Einstellungen"],["ai","🤖 KI-Helfer"]]],["💬 Chat",[["chat","Chat"]]],["🌍 Globus",wld],["🤝 Diplomatie",dip],["💰 Wirtschaft",eco]]
+    :[["🏠 Start",[["mine","Übersicht"]]],["💬 Chat",[["chat","Chat"]]],["🌍 Globus",wld],["🤝 Diplomatie",dip],["💰 Wirtschaft",eco]];
+  let gi=G.findIndex(g=>g[1].some(t=>t[0]==tab));if(gi<0){gi=0;tab=G[0][1][0][0]}
+  lastTab[G[gi][0]]=tab;
+  const sum=g=>g[1].reduce((n,t)=>n+(B[t[0]]||0),0);
+  $("#tabs").replaceChildren(...G.map((g,k)=>h("button",{class:"tab"+(k==gi?" on":""),type:"button","aria-pressed":String(k==gi),onclick:()=>{const l=lastTab[g[0]];tab=l&&g[1].some(t=>t[0]==l)?l:g[1][0][0];chat=null;preTarget=null;render();try{scrollTo({top:0})}catch(e){}}},h("span",{class:"ic","aria-hidden":"true"},g[0].split(" ")[0]),h("span",{class:"tx"},g[0].slice(g[0].indexOf(" ")+1)),sum(g)?h("span",{class:"bd"},String(sum(g))):null)));
+  $("#subtabs").hidden=G[gi][1].length<2;
+  $("#subtabs").replaceChildren(...G[gi][1].map(([k,n])=>h("button",{class:"tab"+(k==tab?" on":""),type:"button","aria-pressed":String(k==tab),onclick:()=>{tab=k;chat=null;preTarget=null;render()}},n+(B[k]?" ("+B[k]+")":""))));
+  const key=[tab,W.status,W.round,gm,!!(me&&me.country),chat,!!msgErr].join();
+  if(key!=viewKey){if(document.body)document.body.style.overflow="";viewKey=key;ups=[];$("#view").replaceChildren(...build())}
+  ups.forEach(f=>f());
+}
+
+function build(){
+  const gm=GM(),me=W.players[uid],lobby=W.status=="lobby";
+  if(tab=="chat")return chatView();
+  if(tab=="deals")return dealsView();
+  if(tab=="bank")return bankView();
+  if(tab=="spy")return spyView();
+  if(tab=="org")return orgView();
+  if(tab=="map")return mapView();
+  if(tab=="wmap")return worldMapView();
+  if(tab=="war")return warView();
+  if(tab=="news")return newsView();
+  if(tab=="land")return landView();
+  if(gm&&tab=="stats")return[statsEditor()];
+  if(gm&&tab=="set")return[nameBox(),seasonBox(),dangerBox()];
+  if(gm&&tab=="ai")return aiView();
+  if(gm)return lobby?gmLobby():evalView();
+  if(!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet. Tritt mit dem Code erneut bei.")];
+  return lobby||!me.country?setupView():mineView();
+}
+
+const skillOf=id=>(W.players[id]&&W.players[id].skill)||((W.npcs.find(n=>n.id==id)||{}).skill);
+let ensuring=false;
+function ensureStats(){
+  if(!W||!lead()||ensuring)return;
+  const have=W.stats||{},u={},rm=new Set();
+  if(!W.reqs)u.reqs={};
+  for(const p of Object.values(W.players))if(p.country){const n=W.npcs.find(x=>x.name==p.country);if(n)rm.add(n.id)}
+  if(rm.size){u.npcs=W.npcs.filter(n=>!rm.has(n.id));for(const id of rm)if(have[id])u["stats."+id]=deleteField()}
+  for(const[id,p]of Object.entries(W.players))if(p.country&&!have[id])u["stats."+id]={...BASE};
+  for(const n of W.npcs)if(!rm.has(n.id)&&!have[n.id])u["stats."+n.id]={...BASE};
+  if(Object.keys(u).length){ensuring=true;updateDoc(ref(),u).catch(e=>say(e.message)).finally(()=>ensuring=false)}
+}
+async function sendReq(t,f,okMsg){
+  try{
+    await updateDoc(ref(),{["reqs."+uid+"."+newId()]:{t,...f,status:"new",ts:Date.now()}});
+    say(okMsg||"Anfrage gesendet. Sie wird verbucht, sobald der Spielleiter online ist.");
+  }catch(e){say(AE[e.code]||e.message)}
+}
+let processing=false;
+function processReqs(){
+  if(!W||!lead()||processing)return;
+  const todo=[];
+  for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status=="new")todo.push({pu,rid,r});
+  if(!todo.length)return;
+  const u={},acc={},chg={},fund={},contrib={},ops={},atk={};
+  const cur=id=>acc[id]||(acc[id]=myStats(id));
+  const bump=(id,f,d)=>{const t=cur(id),v=(t[f]||0)+d;t[f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v);(chg[id]=chg[id]||new Set()).add(f)};
+  const noStats=["org_create","org_join","org_leave","release"];
+  for(const{pu,rid,r}of todo){
+    const b="reqs."+pu+"."+rid,fail=m=>{u[b+".status"]="failed";u[b+".msg"]=m},done=m=>{u[b+".status"]="done";u[b+".msg"]=m||""};
+    const p=W.players[pu],a=Math.floor(Number(r.amount));
+    if(!p){fail("Du bist in dieser Welt nicht angemeldet.");continue}
+    if(!noStats.includes(r.t)&&!(W.stats||{})[pu]){fail("Deine Werte wurden noch nicht angelegt.");continue}
+    if(r.t=="repay"){
+      const t=cur(pu);
+      if(!(a>0))fail("Ungültiger Betrag.");else if(a>(t.debt||0))fail("So hoch sind deine Schulden nicht.");else if(a>t.money)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-a);bump(pu,"debt",-a);done(a+" Mio. zurückgezahlt.")}
+    }else if(r.t=="invest"){
+      const iv=INV[r.area];
+      if(!iv)fail("Unbekannter Bereich.");
+      else{const c=invCost(r.area,p.skill);if(cur(pu).money<c)fail("Die Staatskasse reicht nicht.");else{bump(pu,"money",-c);const id=newId();u["invests."+id]={id,uid:pu,area:r.area,cost:c,round:W.round,matures:W.round+2,done:false,ts:Date.now()};done(iv.n+": "+c+" Mio. investiert.")}}
+    }else if(r.t=="deposit"){
+      const o=(W.orgs||{})[r.org];
+      if(!o||!(o.members||{})[pu])fail("Du bist kein Mitglied dieser Organisation.");else if(!(a>0))fail("Ungültiger Betrag.");else if(a>cur(pu).money)fail("Die Staatskasse reicht nicht.");
+      else{
+        const f=fund[o.id]??(o.fund||0),k=o.id+"|"+pu,c=(contrib[k]??((o.contrib||{})[pu]||0))+a;
+        fund[o.id]=f+a;contrib[k]=c;u["orgs."+o.id+".fund"]=f+a;u["orgs."+o.id+".contrib."+pu]=c;
+        bump(pu,"money",-a);bump(pu,"honor",Math.floor(a/10));done(a+" Mio. eingezahlt.");
+      }
+    }else if(r.t=="spy"){
+      const o=OT[r.mission],tg=(W.players[r.target]&&W.players[r.target].country)?true:W.npcs.some(n=>n.id==r.target);
+      const pend=Object.values(W.ops||{}).filter(x=>x.uid==pu&&x.status=="pending").length+(ops[pu]||0);
+      if(!o||!tg||r.target==pu)fail("Ungültiges Ziel oder ungültige Mission.");else if(pend>=2)fail("Du hast schon 2 laufende Missionen.");else if(cur(pu).money<o.cost)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-o.cost);ops[pu]=(ops[pu]||0)+1;const id=newId();u["ops."+id]={id,uid:pu,fromName:mn(p),target:r.target,toName:nmOf(r.target),type:r.mission,cost:o.cost,status:"pending",ts:Date.now(),season:W.season||1,round:W.round};done("Mission gestartet.")}
+    }else if(r.t=="org_create"){
+      const n=String(r.name||"").trim().slice(0,40);
+      if(!n||!OG[r.otype])fail("Ungültige Angaben.");
+      else{const id=newId();u["orgs."+id]={id,name:n,type:r.otype,customType:String(r.customType||"").slice(0,60),desc:String(r.desc||"").slice(0,300),founder:pu,founderName:mn(p),members:{[pu]:mn(p)},contrib:{},fund:0,ts:Date.now()};done("Organisation gegründet.")}
+    }else if(r.t=="org_join"){
+      const o=(W.orgs||{})[r.org];if(!o)fail("Die Organisation gibt es nicht.");else{u["orgs."+o.id+".members."+pu]=mn(p);done("Beigetreten.")}
+    }else if(r.t=="org_leave"){
+      const o=(W.orgs||{})[r.org];if(!o)fail("Die Organisation gibt es nicht.");else{u["orgs."+o.id+".members."+pu]=deleteField();done("Ausgetreten.")}
+    }else if(r.t=="release"){
+      const g=(W.regions||{})[r.region];if(!g||g.owner!=pu)fail("Das Gebiet gehört dir nicht.");else{u["regions."+g.id+".owner"]=null;done("Gebiet aufgegeben.")}
+    }else if(r.t=="attack"){
+      const tg=(W.players[r.target]&&W.players[r.target].country)?true:W.npcs.some(n=>n.id==r.target),pw=Math.floor(Number(r.power)),t=cur(pu);
+      const pend=Object.values(W.attacks||{}).filter(x=>x.uid==pu&&x.status=="pending").length+(atk[pu]||0);
+      if(!tg||r.target==pu)fail("Ungültiges Ziel.");else if(!(pw>=1))fail("Ungültige Einsatzstärke.");else if(pw>t.military)fail("So viel Militär hast du nicht ("+t.military+").");
+      else if(pend>=1)fail("Du hast schon einen laufenden Angriff.");else if(t.money<ATK_COST)fail("Die Staatskasse reicht nicht.");
+      else{bump(pu,"money",-ATK_COST);atk[pu]=(atk[pu]||0)+1;const id=newId();u["attacks."+id]={id,uid:pu,fromName:mn(p),target:r.target,toName:nmOf(r.target),power:pw,cost:ATK_COST,status:"pending",ts:Date.now(),season:W.season||1,round:W.round};done("Angriff vorbereitet. Das Ergebnis kommt am Rundenende.")}
+    }else fail("Unbekannte Anfrage.");
+  }
+  for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
+  processing=true;
+  updateDoc(ref(),u).catch(e=>say("Anfragen: "+e.message)).finally(()=>processing=false);
+}
+function reqBox(){
+  const l=h("div",{style:"display:grid;gap:8px"}),RT={repay:"Rückzahlung",attack:"Angriff",invest:"Investition",deposit:"Einzahlung in Organisation",spy:"Geheimdienst-Mission",org_create:"Organisation gründen",org_join:"Organisation beitreten",org_leave:"Organisation verlassen",release:"Gebiet aufgeben"};
+  reg(()=>{
+    const rs=Object.values((W.reqs||{})[uid]||{}).filter(Boolean).sort((a,b)=>b.ts-a.ts).slice(0,8);
+    l.replaceChildren(...(rs.length?rs.map(r=>h("div",{class:"item",style:"border-color:"+(r.status=="failed"?"#a33":r.status=="done"?"var(--teal)":"var(--amber)")},h("b",{},RT[r.t]||r.t),h("small",{class:"muted"},fmtT(r.ts)+" · "+({new:"wartet auf den Spielleiter",done:"erledigt",failed:"abgelehnt"}[r.status]||r.status)+(r.msg?" · "+r.msg:"")))):[h("p",{class:"muted"},"Keine Anfragen.")]));
+  });
+  return h("div",{class:"box"},h("h2",{},"Deine Anfragen"),h("p",{class:"muted"},"Einzahlungen, Investitionen, Rückzahlungen und Missionen verbucht der Spielleiter automatisch. Dafür muss sein Browser geöffnet sein."),l);
+}
+function statGrid(id){
+  const g=h("div",{class:"stats"});
+  reg(()=>{
+    const st=(W.stats||{})[id];
+    g.replaceChildren(...(st?STAT.map(x=>h("div",{class:"stat"},h("i",{"aria-hidden":"true"},x.i),h("span",{},x.n),h("b",{},(st[x.k]??0)+(x.u?" "+x.u:"")),x.k=="stability"?h("div",{class:"meter"},h("div",{style:"width:"+Math.min(100,Math.max(0,st[x.k]??0))+"%"})):null)):[h("p",{class:"muted"},"Der Spielleiter legt deine Werte gleich an ...")]));
+  });
+  return g;
+}
+const adj=(id,k,d)=>{
+  const v=((W.stats||{})[id]||{})[k]||0,n=k=="stability"?Math.min(100,Math.max(0,v+d)):Math.max(0,v+d);
+  run(()=>updateDoc(ref(),{["stats."+id+"."+k]:n}));
+};
+const openIds=new Set();
+function statsEditor(){
+  const q=h("input",{placeholder:"Land suchen ...",autocomplete:"off"}),list=h("div",{style:"display:grid;gap:10px"});
+  const box=h("div",{class:"box"},h("h2",{},"Länderwerte"),h("p",{class:"muted"},"Beim Abschließen einer Runde gibt es automatisch Einnahmen sowie Forschungs- und Einfluss-Punkte. Zinsen (10 % der Schulden) werden abgezogen, und fällige Investitionen wirken. Hier korrigierst du Werte nach deiner Auswertung."),q,list);
+  const fill=(d,id)=>{
+    d.querySelectorAll(".srow,.nostat").forEach(e=>e.remove());
+    const st=(W.stats||{})[id];
+    if(!st){d.append(h("p",{class:"muted nostat"},"Werte werden angelegt ..."));return}
+    for(const x of STAT)d.append(h("div",{class:"srow"},h("span",{},x.i+" "+x.n+": "+(st[x.k]??0)),h("div",{class:"row"},...[-10,-1,1,10].map(v=>h("button",{class:"btn alt mini",type:"button",onclick:()=>adj(id,x.k,v)},(v>0?"+":"−")+Math.abs(v))))));
+  };
+  const draw=()=>{
+    const f=q.value.trim().toLowerCase();
+    const all=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:cname(p.country),sub:"Präsident "+p.name})),...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>({id:n.id,name:cname(n.name)+" (NPC)",sub:skName(n.skill)}))].filter(c=>!f||c.name.toLowerCase().includes(f));
+    list.replaceChildren(...(all.length?[...all.slice(0,60).map(c=>{
+      const d=h("details",{});
+      d.append(h("summary",{},c.name+" · "+c.sub));
+      if(openIds.has(c.id)){d.open=true;fill(d,c.id)}
+      d.ontoggle=()=>{if(d.open){openIds.add(c.id);fill(d,c.id)}else openIds.delete(c.id)};
+      return d;
+    }),...(all.length>60?[h("p",{class:"muted"},"Es werden 60 von "+all.length+" Ländern gezeigt. Nutze die Suche.")]:[])]:[h("p",{class:"muted"},"Keine Länder gefunden.")]));
+  };
+  q.oninput=draw;reg(draw);
+  return box;
+}
+let npcOpen=false;
+function countryList(){
+  const box=h("div",{class:"box"},h("h2",{},"Länder der Welt")),list=h("div",{style:"display:grid;gap:10px"});
+  box.append(list);
+  reg(()=>{
+    const items=Object.values(W.players).map(p=>h("div",{class:"item"},h("b",{},p.country?cname(p.country):"(wählt noch ein Land)"),"Präsident "+p.name+" · "+skName(p.skill)));
+    if(W.npcs.length){
+      const d=h("details",{});if(npcOpen)d.open=true;d.ontoggle=()=>{npcOpen=d.open};
+      d.append(h("summary",{},"NPC-Länder ("+W.npcs.length+")"),h("div",{style:"display:grid;gap:6px;margin-top:8px"},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("div",{class:"item",style:"border-color:var(--amber)"},cname(n.name)+" · "+skName(n.skill)))));
+      items.push(d);
+    }
+    list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Länder.")]));
+  });
+  return box;
+}
+const landView=()=>[countryList(),worldDeals(),honorBoard()];
+
+let curGame=null,GAMES=[],unsubG=null,migrated=false,beatT=0,gameGone=false;
+const isAdm=p=>!!p&&(p.role=="admin"||p.role=="coadmin");
+const GM=()=>isAdm(profile);
+const isOwner=()=>!!profile&&profile.role=="admin";
+const lead=()=>{
+  if(!W||!GM())return false;
+  const now=Date.now(),fresh=Object.entries(W.beats||{}).filter(([id,t])=>now-t<60000).map(([id])=>id);
+  if(!fresh.includes(uid))fresh.push(uid);
+  return fresh.sort()[0]==uid;
+};
+let msgs=[],unsubM=null,unsubM2=null,mA=[],mB=[],chat=null,msgErr="";
+const fmtT=ts=>new Date(ts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const mcol=()=>collection(db,"worlds",curGame,"messages");
+const pcol=()=>collection(db,"worlds",curGame,"public");
+function watchMsgs(){
+  unsubM&&unsubM();unsubM2&&unsubM2();unsubM2=null;msgErr="";
+  const upd=()=>{msgs=[...mA,...mB].sort((a,b)=>a.ts-b.ts);render()};
+  const er=w=>e=>{msgErr=w+": "+(e.code=="permission-denied"?"Keine Berechtigung (permission-denied).":e.message);render()};
+  const get=(sn,pub)=>sn.docs.map(d=>({id:d.id,...d.data(),...(pub?{public:true,parties:["public"]}:{})})).filter(m=>pub||!m.public);
+  const priv=GM()?mcol():query(mcol(),where("parties","array-contains",uid));
+  unsubM=onSnapshot(priv,sn=>{mA=get(sn,false);upd()},er("Private Chats"));
+  unsubM2=onSnapshot(pcol(),sn=>{mB=get(sn,true);upd()},er("Öffentlicher Chat"));
+}
+function waiting(){
+  const npcIds=new Set(W.npcs.map(n=>n.id)),last={};
+  for(const m of msgs){const npc=m.parties.find(x=>npcIds.has(x));if(!npc)continue;last[npc+"|"+m.parties.find(x=>x!=npc)]=m}
+  return Object.entries(last).filter(([k,m])=>!npcIds.has(m.fromId)).map(([k])=>k);
+}
+const contacts=()=>[
+  ...Object.entries(W.players).filter(([id,p])=>id!=uid&&p.country).map(([id,p])=>({id,name:cname(p.country),sub:"Präsident "+p.name})),
+  ...W.npcs.map(n=>({id:n.id,name:cname(n.name),npc:true,sub:"NPC · "+skName(n.skill)}))
+];
+function thread(a,b,fromName,toName,title,o={}){
+  const log=h("div",{class:"log",role:"log"}),ta=h("textarea",{style:"min-height:90px",placeholder:"Deine Nachricht ...",oninput:()=>{draft.msg=ta.value}});
+  ta.value=draft.msg||"";
+  const doSend=async()=>{
+    const t=ta.value.trim();if(!t)return say("Schreibe zuerst eine Nachricht.");
+    send.disabled=true;
+    const d=o.pub?{public:true,parties:["public"]}:{public:false,parties:[a,b]};
+    await run(async()=>{await addDoc(o.pub?pcol():mcol(),{...d,fromId:a,fromName,fromUser:(profile&&profile.name)||"",toName,text:t,ts:Date.now(),season:W.season||1,round:W.round});draft.msg="";ta.value=""});
+    send.disabled=false;ta.focus();
+  };
+  const send=h("button",{class:"btn",type:"button",onclick:doSend},"Senden");
+  ta.onkeydown=e=>{if(e.key=="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();doSend()}};
+  const back=h("button",{class:"btn alt",type:"button",onclick:()=>{chat=null;draft.msg="";render()}},"← Zurück");
+  reg(()=>{
+    const th=o.pub?msgs.filter(m=>m.public):msgs.filter(m=>!m.public&&m.parties.includes(a)&&m.parties.includes(b)),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+    log.replaceChildren(...(th.length?th.map(m=>h("div",{class:"msg2"+(m.fromId==a?" me":"")},h("b",{},m.fromName+(o.pub&&m.fromUser&&m.fromUser!=m.fromName?" · "+m.fromUser:"")),h("p",{},m.text),h("small",{class:"muted"},fmtT(m.ts)+" · Season "+m.season+" · Runde "+m.round))):[h("p",{class:"muted"},"Noch keine Nachrichten.")]));
+    if(stick)log.scrollTop=log.scrollHeight;
+    if(o.key&&th.length){const tt=th[th.length-1].ts,k=uid+":"+o.key;if((seen[k]||0)<tt){seen[k]=tt;saveSeen()}}
+  });
+  return[h("div",{class:"box"},h("div",{class:"bar"},h("h2",{},title),...(o.noBack?[]:[back])),log,...(o.ro?[h("p",{class:"muted"},"Nur lesen: Dieses Gespräch führen die Spieler untereinander.")]:[ta,h("div",{class:"row"},send)]))];
+}
+let seen={};try{seen=JSON.parse(localStorage.getItem("pseen")||"{}")}catch{}
+const saveSeen=()=>{try{localStorage.setItem("pseen",JSON.stringify(seen))}catch{}};
+const nmOf=id=>{const n=W.npcs.find(x=>x.id==id);if(n)return cname(n.name);const p=W.players[id];return p?mn(p):"?"};
+function gmConvs(){
+  const npcIds=new Set(W.npcs.map(n=>n.id)),convs={};
+  for(const m of msgs){
+    if(m.public)continue;
+    const npc=m.parties.find(i=>npcIds.has(i)),oth=m.parties.find(i=>i!=npc);
+    const key=npc?npc+"|"+oth:"pp|"+[...m.parties].sort().join("|");
+    const c=convs[key]||(convs[key]={key,title:npc?nmOf(npc)+" (NPC) ↔ "+nmOf(oth):nmOf(m.parties[0])+" ↔ "+nmOf(m.parties[1]),last:0});
+    c.last=m.ts;
+  }
+  return Object.values(convs).sort((a,b)=>b.last-a.last);
+}
+function chatList(){
+  const items=[{key:"public",label:"🌍 Alle"}];
+  if(GM())items.push(...gmConvs().map(c=>({key:c.key,label:"🔒 "+c.title})));
+  else{const wm=new Set(msgs.filter(m=>!m.public).flatMap(m=>m.parties));items.push(...contacts().filter(c=>!c.npc||wm.has(c.id)).map(c=>({key:c.id,label:"🔒 "+c.name})))}
+  return items;
+}
+function chatMsgs(key){
+  if(key=="public")return msgs.filter(m=>m.public);
+  if(GM()){const q=key.split("|"),ids=q[0]=="pp"?[q[1],q[2]]:[q[0],q[1]];return msgs.filter(m=>!m.public&&m.parties.includes(ids[0])&&m.parties.includes(ids[1]))}
+  return msgs.filter(m=>!m.public&&m.parties.includes(key));
+}
+function unread(key){
+  if(GM()&&key!="public")return waiting().includes(key)?1:0;
+  const t=seen[uid+":"+key]||0;
+  return chatMsgs(key).filter(m=>m.ts>t&&m.fromId!=uid).length;
+}
+function totalUnread(){
+  if(!W||!uid)return 0;
+  const cur=tab=="chat"?(chat||"public"):null;
+  return chatList().filter(c=>c.key!=cur).reduce((n,c)=>n+unread(c.key),0);
+}
+function chatView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const cur=chat||"public",bar=h("div",{class:"row",style:"gap:8px"});
+  reg(()=>bar.replaceChildren(...(()=>{
+    const items=chatList();
+    if(cur!="public"&&!items.some(c=>c.key==cur)){
+      if(gm){const q2=cur.split("|");items.push({key:cur,label:"🔒 "+nmOf(q2[0])+" (NPC) ↔ "+nmOf(q2[1])})}
+      else{const c=contacts().find(x=>x.id==cur);if(c)items.push({key:cur,label:"🔒 "+c.name})}
+    }
+    return items;
+  })().map(c=>{
+    const u=c.key==cur?0:unread(c.key);
+    return h("button",{class:"tab"+(c.key==cur?" on":""),type:"button","aria-pressed":String(c.key==cur),onclick:()=>{chat=c.key;draft.msg="";render()}},c.label+(u?" ●"+(u>1?" "+u:""):""));
+  })));
+  let t;
+  if(cur=="public")t=thread(uid,"public",gm?"Spielleiter":(mn(me)),"Alle","🌍 Chat mit allen Spielern",{pub:true,noBack:true,key:"public"});
+  else if(gm){
+    const q=cur.split("|");
+    t=q[0]=="pp"?thread(q[1],q[2],nmOf(q[1]),nmOf(q[2]),"🔒 "+nmOf(q[1])+" ↔ "+nmOf(q[2]),{ro:true,noBack:true,key:cur})
+      :thread(q[0],q[1],nmOf(q[0]),nmOf(q[1]),"🔒 "+nmOf(q[0])+" (NPC) ↔ "+nmOf(q[1]),{noBack:true,key:cur});
+  }else{
+    const c=contacts().find(x=>x.id==cur);
+    t=thread(uid,cur,mn(me),c?c.name:"?","🔒 Privat mit "+(c?c.name:"?"),{noBack:true,key:cur});
+  }
+  const out=[h("div",{class:"box"},h("p",{class:"muted"},gm?"Wähle einen Chat. Bei NPC-Chats antwortest du als NPC, ● heißt: der Spieler wartet. Gespräche zwischen Spielern kannst du nur lesen.":"Wähle, wo du schreibst: an alle Spieler oder privat an ein Land."),bar),...t];
+  const nsel=h("select",{},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("option",{value:n.id},cname(n.name))));
+  if(gm){
+    const psel=h("select",{},...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>h("option",{value:id},cname(p.country))));
+    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Neuen Chat als NPC beginnen"),h("div",{style:"display:grid;gap:8px;margin-top:10px"},h("label",{},"NPC-Land",nsel),h("label",{},"Spieler",psel),h("div",{class:"row"},dbtn("Chat öffnen",()=>{if(nsel.value&&psel.value){chat=nsel.value+"|"+psel.value;draft.msg="";render()}}))))));
+  }else if(W.npcs.length){
+    out.push(h("div",{class:"box"},h("details",{},h("summary",{},"Chat mit einem NPC-Land beginnen"),h("div",{style:"display:grid;gap:8px;margin-top:10px"},h("label",{},"Land",nsel),h("div",{class:"row"},dbtn("Chat öffnen",()=>{if(nsel.value){chat=nsel.value;draft.msg="";render()}}))))));
+  }
+  return msgErr?[h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Chat gesperrt"),h("p",{},msgErr),h("p",{class:"muted"},"Prüfe in Firebase unter Firestore → Regeln, ob die Regel für worlds/messages veröffentlicht ist.")),...out]:out;
+}
+
+const DT=[{k:"alliance",i:"🤝",n:"Bündnis"},{k:"trade",i:"📦",n:"Handelsabkommen"},{k:"peace",i:"🕊️",n:"Nichtangriffspakt"},{k:"other",i:"📜",n:"Vertrag"}];
+const DS={pending:"offen",active:"aktiv",declined:"abgelehnt",ended:"beendet"};
+const dtName=k=>{const d=DT.find(x=>x.k==k);return d?d.i+" "+d.n:k};
+const dealsAll=()=>Object.values(W.deals||{}).sort((a,b)=>b.ts-a.ts);
+const npcSet=()=>new Set(W.npcs.map(n=>n.id));
+const setDeal=(id,st)=>run(()=>updateDoc(ref(),{["deals."+id+".status"]:st,["deals."+id+".decided"]:Date.now()}));
+const dbtn=(t,f,alt)=>h("button",{class:"btn mini"+(alt?" alt":""),type:"button",onclick:f},t);
+function openDeals(){
+  if(!W||!uid)return 0;
+  const gm=GM(),ns=npcSet();
+  return dealsAll().filter(d=>d.status=="pending"&&(gm?ns.has(d.to)&&!ns.has(d.from):d.to==uid)).length;
+}
+function dealItem(d,btns){
+  return h("div",{class:"item"},h("b",{},dtName(d.type)+" · "+d.fromName+" ↔ "+d.toName),d.text?h("p",{},d.text):null,
+    h("small",{class:"muted"},fmtT(d.ts)+" · Season "+d.season+" · Runde "+d.round+" · "+DS[d.status]),
+    btns.length?h("div",{class:"row",style:"margin-top:6px"},...btns):null);
+}
+function dealSection(title,pick,btnsFor,empty){
+  const box=h("div",{class:"box"},h("h2",{},title)),list=h("div",{style:"display:grid;gap:12px"});
+  box.append(list);
+  reg(()=>{const items=dealsAll().filter(pick);list.replaceChildren(...(items.length?items.map(d=>dealItem(d,btnsFor(d))):[h("p",{class:"muted"},empty)]))});
+  return box;
+}
+const worldDeals=()=>dealSection("Aktive Abkommen der Welt",d=>d.status=="active",()=>[],"Noch keine aktiven Abkommen.");
+function dealForm(froms,tos,title){
+  if(!froms.length||!tos.length)return h("div",{class:"box"},h("h2",{},title),h("p",{class:"muted"},"Es fehlen noch Länder, mit denen man ein Abkommen schließen kann."));
+  const sf=h("select",{},...froms.map(f=>h("option",{value:f.id},f.name))),st=h("select",{},...tos.map(f=>h("option",{value:f.id},f.name))),ty=h("select",{},...DT.map(d=>h("option",{value:d.k},d.i+" "+d.n)));
+  selPre(st);
+  const ta=h("textarea",{style:"min-height:90px",placeholder:"Bedingungen, z. B. gemeinsame Verteidigung, Handel mit Rohstoffen ..."});
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    const f=froms.find(x=>x.id==sf.value),t=tos.find(x=>x.id==st.value);
+    if(!f||!t||f.id==t.id)return say("Wähle zwei verschiedene Länder.");
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    run(async()=>{await updateDoc(ref(),{["deals."+id]:{id,type:ty.value,from:f.id,to:t.id,fromName:f.name,toName:t.name,text:ta.value.trim(),status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});ta.value=""});
+  }},"Vorschlag senden");
+  return h("div",{class:"box"},h("h2",{},title),...(froms.length>1?[h("label",{},"Von",sf)]:[]),h("label",{},"An",st),h("label",{},"Art",ty),h("label",{},"Bedingungen",ta),h("div",{class:"row"},go));
+}
+function dealsView(){
+  const gm=GM(),me=W.players[uid],ns=npcSet();
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const end=d=>dbtn("Auflösen",()=>{if(confirm("Dieses Abkommen wirklich auflösen?"))setDeal(d.id,"ended")},1);
+  const yesNo=d=>[dbtn("Annehmen",()=>setDeal(d.id,"active")),dbtn("Ablehnen",()=>setDeal(d.id,"declined"),1)];
+  if(!gm){
+    const mine=d=>d.from==uid||d.to==uid;
+    return[
+      dealForm([{id:uid,name:mn(me)}],contacts().map(c=>({id:c.id,name:c.name})),"Neues Abkommen vorschlagen"),
+      dealSection("Anfragen an dich",d=>d.status=="pending"&&d.to==uid,yesNo,"Keine offenen Anfragen."),
+      dealSection("Deine offenen Vorschläge",d=>d.status=="pending"&&d.from==uid,d=>[dbtn("Zurückziehen",()=>setDeal(d.id,"ended"),1)],"Keine offenen Vorschläge. Anfragen an NPC-Länder entscheidet der Spielleiter."),
+      dealSection("Deine aktiven Abkommen",d=>d.status=="active"&&mine(d),d=>[end(d)],"Noch keine aktiven Abkommen."),
+      dealSection("Verlauf",d=>(d.status=="declined"||d.status=="ended")&&mine(d),()=>[],"Noch nichts.")
+    ];
+  }
+  const toNpc=d=>ns.has(d.to)&&!ns.has(d.from);
+  return[
+    dealForm(W.npcs.map(n=>({id:n.id,name:cname(n.name)})),Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:cname(p.country)})),"Als NPC ein Abkommen vorschlagen"),
+    dealSection("Anfragen an NPC-Länder (du entscheidest)",d=>d.status=="pending"&&toNpc(d),yesNo,"Keine offenen Anfragen."),
+    dealSection("Weitere offene Vorschläge",d=>d.status=="pending"&&!toNpc(d),d=>[dbtn("Streichen",()=>setDeal(d.id,"ended"),1)],"Keine."),
+    dealSection("Aktive Abkommen",d=>d.status=="active",d=>[end(d)],"Noch keine aktiven Abkommen."),
+    dealSection("Verlauf",d=>d.status=="declined"||d.status=="ended",()=>[],"Noch nichts.")
+  ];
+}
+
+const INV={
+ eco:{i:"📈",n:"Wirtschaft",cost:50,txt:"+4 Einnahmen pro Runde, dauerhaft",apply:s=>{s.income+=4}},
+ res:{i:"🔬",n:"Forschung",cost:40,txt:"+12 Forschungspunkte (Technologie: +18)",apply:(s,k)=>{s.research+=k=="tec"?18:12}},
+ inf:{i:"🏗️",n:"Infrastruktur",cost:40,txt:"+6 Stabilität und +2 Einnahmen",apply:s=>{s.stability=Math.min(100,s.stability+6);s.income+=2}},
+ mil:{i:"⚔️",n:"Militär",cost:40,txt:"+6 Militär (Militär-Fähigkeit: 25 % günstiger)",apply:s=>{s.military+=6}},
+ dip:{i:"🤝",n:"Diplomatie",cost:40,txt:"+6 Einfluss",apply:s=>{s.influence+=6}},
+ geh:{i:"🕵️",n:"Geheimdienst",cost:40,txt:"+4 Geheimdienst",apply:s=>{s.intel+=4}}
+};
+const invCost=(a,sk)=>a=="mil"&&sk=="mil"?Math.round(INV[a].cost*0.75):INV[a].cost;
+const myStats=id=>({...BASE,...((W.stats||{})[id]||{})});
+const freeCredit=st=>Math.max(0,st.income*5-(st.debt||0));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const pendingLoans=()=>W&&uid&&GM()?Object.values(W.loans||{}).filter(l=>l.status=="pending").length:0;
+const LS={pending:"wartet auf die Weltbank",approved:"genehmigt",declined:"abgelehnt"};
+function bankView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  return gm?bankGM():bankPlayer(me);
+}
+function bankPlayer(me){
+  const sk=me.skill,noStats=()=>{if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return true}};
+  const g=h("div",{class:"stats"});
+  reg(()=>{const t=myStats(uid);g.replaceChildren(...[["💰 Staatskasse",t.money+" Mio."],["🏦 Schulden",(t.debt||0)+" Mio."],["📈 Einnahmen pro Runde",t.income+" Mio."],["🧾 Freier Kreditrahmen",freeCredit(t)+" Mio."]].map(([a,b])=>h("div",{class:"stat"},h("span",{},a),h("b",{},b))))});
+  const amt=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."}),why=h("textarea",{style:"min-height:70px",placeholder:"Wofür brauchst du den Kredit?"});
+  const ask=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(noStats())return;
+    const a=Math.floor(Number(amt.value)),t=myStats(uid);
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>freeCredit(t))return say("Dein freier Kreditrahmen beträgt nur "+freeCredit(t)+" Mio.");
+    if(Object.values(W.loans||{}).some(l=>l.uid==uid&&l.status=="pending"))return say("Du hast schon einen offenen Kreditantrag.");
+    const id=newId();
+    run(async()=>{await updateDoc(ref(),{["loans."+id]:{id,uid,name:mn(me),amount:a,purpose:why.value.trim(),status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});amt.value="";why.value=""});
+  }},"Kredit beantragen");
+  const rp=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."});
+  const rb=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    if(noStats())return;
+    const t=myStats(uid),a=Math.floor(Number(rp.value));
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>(t.debt||0))return say("So hoch sind deine Schulden nicht ("+(t.debt||0)+" Mio.).");
+    if(a>t.money)return say("Dafür reicht deine Staatskasse nicht.");
+    sendReq("repay",{amount:a});rp.value="";
+  }},"Zurückzahlen");
+  const inv=h("div",{class:"box"},h("h2",{},"Investieren"),h("p",{class:"muted"},"Das Geld wird sofort abgebucht, die Wirkung kommt nach 2 Runden."));
+  for(const[k,v]of Object.entries(INV)){
+    const c=invCost(k,sk);
+    inv.append(h("div",{class:"srow"},h("span",{},v.i+" "+v.n+" · "+c+" Mio. · "+v.txt),dbtn("Investieren",()=>{
+      if(noStats())return;
+      const t=myStats(uid);
+      if(t.money<c)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+      const id=newId();
+      sendReq("invest",{area:k});
+    })));
+  }
+  const hl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const L=Object.values(W.loans||{}).filter(l=>l.uid==uid).map(l=>({ts:l.ts,t:"🏦 Kredit "+l.amount+" Mio.",s:LS[l.status]+(l.purpose?" · "+l.purpose:"")}));
+    const I=Object.values(W.invests||{}).filter(v=>v.uid==uid&&INV[v.area]).map(v=>({ts:v.ts,t:INV[v.area].i+" "+INV[v.area].n+" ("+v.cost+" Mio.)",s:v.done?"abgeschlossen, Effekt aktiv":"wirkt ab Runde "+v.matures}));
+    const all=[...L,...I].sort((a,b)=>b.ts-a.ts);
+    hl.replaceChildren(...(all.length?all.map(x=>h("div",{class:"item"},h("b",{},x.t),h("small",{class:"muted"},fmtT(x.ts)+" · "+x.s))):[h("p",{class:"muted"},"Noch nichts.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Weltbank: Dein Konto"),g,h("p",{class:"muted"},"Der Kreditrahmen ist das Fünffache deiner Einnahmen. Auf Schulden zahlst du pro Runde 10 % Zinsen. Reicht das Geld nicht, wächst die Schuld und die Stabilität sinkt.")),
+    h("div",{class:"box"},h("h2",{},"Kredit beantragen"),h("label",{},"Betrag",amt),h("label",{},"Verwendungszweck",why),h("div",{class:"row"},ask),h("p",{class:"muted"},"Die Weltbank (der Spielleiter) entscheidet über den Antrag.")),
+    h("div",{class:"box"},h("h2",{},"Schulden zurückzahlen"),h("label",{},"Betrag",rp),h("div",{class:"row"},rb)),
+    inv,
+    h("div",{class:"box"},h("h2",{},"Deine Kredite und Investitionen"),hl),reqBox()];
+}
+function bankGM(){
+  const list=h("div",{style:"display:grid;gap:12px"}),al=h("div",{style:"display:grid;gap:8px"}),il=h("div",{style:"display:grid;gap:8px"});
+  reg(()=>{
+    const ls=Object.values(W.loans||{}).filter(l=>l.status=="pending").sort((a,b)=>a.ts-b.ts);
+    list.replaceChildren(...(ls.length?ls.map(l=>{
+      const t=myStats(l.uid);
+      return h("div",{class:"item"},h("b",{},l.name+": "+l.amount+" Mio."),l.purpose?h("p",{},l.purpose):null,
+        h("small",{class:"muted"},"Staatskasse "+t.money+" · Schulden "+(t.debt||0)+" · Einnahmen "+t.income+" · freier Rahmen "+freeCredit(t)),
+        h("div",{class:"row",style:"margin-top:6px"},
+          dbtn("Genehmigen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"approved",["stats."+l.uid+".money"]:t.money+l.amount,["stats."+l.uid+".debt"]:(t.debt||0)+l.amount}))),
+          dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["loans."+l.id+".status"]:"declined"})),1)));
+    }):[h("p",{class:"muted"},"Keine offenen Anträge.")]));
+    const rows=Object.entries(W.players).filter(([id,p])=>p.country&&(W.stats||{})[id]).map(([id,p])=>{const t=myStats(id);return h("div",{class:"item"},h("b",{},cname(p.country)),"💰 "+t.money+" · 🏦 "+(t.debt||0)+" · 📈 "+t.income+" · 🔬 "+t.research)});
+    al.replaceChildren(...(rows.length?rows:[h("p",{class:"muted"},"Noch keine Konten.")]));
+    const run2=Object.values(W.invests||{}).filter(v=>!v.done&&INV[v.area]).sort((a,b)=>a.matures-b.matures).map(v=>h("div",{class:"item"},h("b",{},INV[v.area].i+" "+INV[v.area].n+" · "+((W.players[v.uid]||{}).country||"?")),h("small",{class:"muted"},v.cost+" Mio. · wirkt ab Runde "+v.matures)));
+    il.replaceChildren(...(run2.length?run2:[h("p",{class:"muted"},"Keine laufenden Investitionen.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Weltbank: Kreditanträge"),list),h("div",{class:"box"},h("h2",{},"Konten der Länder"),al),h("div",{class:"box"},h("h2",{},"Laufende Investitionen"),il)];
+}
+
+const OT={
+ eco:{i:"💰",n:"Wirtschaft ausspähen",cost:10,mod:0,txt:"Staatskasse, Schulden und Einnahmen des Ziels"},
+ mil:{i:"🪖",n:"Militär ausspähen",cost:10,mod:0,txt:"Militär und Stabilität des Ziels"},
+ deals:{i:"📜",n:"Abkommen ausspähen",cost:10,mod:0,txt:"Aktive Abkommen des Ziels"},
+ all:{i:"🔍",n:"Vollständige Aufklärung",cost:25,mod:-0.15,txt:"Alle Werte des Ziels"}
+};
+const opChance=(intel,sk,type)=>Math.min(0.95,Math.max(0.1,0.45+0.04*(intel||0)+(sk=="geh"?0.15:0)+((OT[type]||{}).mod||0)));
+const pendingOps=()=>W&&uid&&GM()?Object.values(W.ops||{}).filter(o=>o.status=="pending").length:0;
+function opReport(op){
+  const t=myStats(op.target),L=[],f=k=>{const x=STAT.find(z=>z.k==k);return x.i+" "+x.n+": "+(t[k]??0)+(x.u?" "+x.u:"")};
+  if(op.type=="eco")L.push(f("money"),f("debt"),f("income"));
+  if(op.type=="mil")L.push(f("military"),f("stability"));
+  if(op.type=="all")STAT.forEach(x=>L.push(f(x.k)));
+  if(op.type=="deals"){
+    const ds=Object.values(W.deals||{}).filter(d=>d.status=="active"&&(d.from==op.target||d.to==op.target));
+    L.push(...(ds.length?ds.map(d=>dtName(d.type)+": "+d.fromName+" ↔ "+d.toName):["Keine aktiven Abkommen."]));
+  }
+  return L;
+}
+function opItem(o,who){
+  const t=OT[o.type]||{i:"🕵️",n:o.type},st={pending:"läuft, Ergebnis nach Rundenende",success:"erfolgreich",failed:"fehlgeschlagen: Agenten wurden entdeckt (−3 Einfluss)"}[o.status];
+  return h("div",{class:"item"},h("b",{},t.i+" "+t.n+" · "+(who?o.fromName+" → "+o.toName:o.toName)),
+    h("small",{class:"muted"},fmtT(o.ts)+" · Runde "+o.round+" · "+st),
+    o.status=="success"&&o.report?h("p",{},o.report.join("\n")):null);
+}
+function spyView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  if(gm){
+    const l=h("div",{style:"display:grid;gap:12px"});
+    reg(()=>{const a=Object.values(W.ops||{}).sort((x,y)=>y.ts-x.ts);l.replaceChildren(...(a.length?a.map(o=>opItem(o,true)):[h("p",{class:"muted"},"Noch keine Missionen.")]))});
+    return[h("div",{class:"box"},h("h2",{},"Geheimdienst-Missionen"),h("p",{class:"muted"},"Missionen werden beim Abschluss der Runde automatisch ausgewürfelt. Du siehst hier alle."),l)];
+  }
+  const sk=me.skill;
+  const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
+  selPre(tg);
+  const ty=h("select",{},...Object.entries(OT).map(([k,v])=>h("option",{value:k},v.i+" "+v.n+" · "+v.cost+" Mio.")));
+  const info=h("p",{class:"muted"});
+  const upd=()=>{info.textContent="Erfolgschance ca. "+Math.round(opChance(myStats(uid).intel,sk,ty.value)*100)+" % · "+(OT[ty.value]||OT.eco).txt+". Das Ergebnis kommt am Ende der Runde."};
+  ty.onchange=upd;reg(upd);
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
+    const c=contacts().find(x=>x.id==tg.value),o=OT[ty.value],t=myStats(uid);
+    if(!c)return say("Wähle ein Ziel.");
+    if(t.money<o.cost)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+    if(Object.values(W.ops||{}).filter(x=>x.uid==uid&&x.status=="pending").length>=2)return say("Du hast schon 2 laufende Missionen.");
+    const id=newId();
+    sendReq("spy",{mission:ty.value,target:c.id});
+  }},"Mission starten");
+  const mine=h("div",{style:"display:grid;gap:12px"}),exposed=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const a=Object.values(W.ops||{}).filter(o=>o.uid==uid).sort((x,y)=>y.ts-x.ts);
+    mine.replaceChildren(...(a.length?a.map(o=>opItem(o,false)):[h("p",{class:"muted"},"Noch keine Missionen.")]));
+    const b=Object.values(W.ops||{}).filter(o=>o.target==uid&&o.status=="failed").sort((x,y)=>y.ts-x.ts);
+    exposed.replaceChildren(...(b.length?b.map(o=>h("div",{class:"item",style:"border-color:#a33"},h("b",{},"🚨 "+o.fromName+" hat versucht, dich auszuspähen"),h("small",{class:"muted"},OT[o.type]?OT[o.type].n+" · Runde "+o.round:""))):[h("p",{class:"muted"},"Es wurde keine Spionage gegen dich aufgedeckt.")]));
+  });
+  return[h("div",{class:"box"},h("h2",{},"Mission planen"),h("label",{},"Ziel",tg),h("label",{},"Art der Mission",ty),info,h("div",{class:"row"},go),
+      h("p",{class:"muted"},"Die Kosten werden sofort abgebucht. Scheitert eine Mission, wird sie aufgedeckt: Du verlierst 3 Einfluss, und das Ziel erfährt davon. Mehr Geheimdienst-Wert erhöht die Chance.")),
+    h("div",{class:"box"},h("h2",{},"Deine Berichte"),mine),
+    h("div",{class:"box"},h("h2",{},"Aufgedeckte Spionage gegen dich"),exposed)];
+}
+
+const OG={peace:{i:"🕊️",n:"Friedensmission"},aid:{i:"🏥",n:"Humanitäre Hilfe"},mediation:{i:"⚖️",n:"Vermittlung"},rebuild:{i:"🏗️",n:"Wiederaufbau"},other:{i:"✳️",n:"Anderes (selbst beschreiben)"}};
+const PS={pending:"wartet auf den Spielleiter",approved:"genehmigt, läuft",declined:"abgelehnt",done:"abgeschlossen"};
+const orgsAll=()=>Object.values(W.orgs||{}).sort((a,b)=>a.ts-b.ts);
+const projAll=()=>Object.values(W.projects||{}).sort((a,b)=>b.ts-a.ts);
+const pendingProjects=()=>W&&uid&&GM()?projAll().filter(p=>p.status=="pending").length:0;
+function honorBoard(){
+  const box=h("div",{class:"box"},h("h2",{},"Welt-Ehrenrangliste")),l=h("div",{style:"display:grid;gap:8px"});
+  box.append(l);
+  reg(()=>{
+    const hv=id=>((W.stats||{})[id]||{}).honor||0;
+    const rows=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({n:cname(p.country),h:hv(id)})),...W.npcs.map(n=>({n:cname(n.name)+" (NPC)",h:hv(n.id)}))].sort((a,b)=>b.h-a.h);
+    l.replaceChildren(...(rows.length?rows.map((r,i)=>h("div",{class:"item"},h("b",{},(i+1)+". "+r.n),"🏅 "+r.h+" Ehrenpunkte")):[h("p",{class:"muted"},"Noch keine Länder.")]));
+  });
+  return box;
+}
+function orgForm(founder,founderName,joins){
+  const nm=h("input",{maxlength:"40",placeholder:"Name der Organisation"}),ty=h("select",{},...Object.entries(OG).map(([k,v])=>h("option",{value:k},v.i+" "+v.n))),ds=h("textarea",{style:"min-height:70px",placeholder:"Wofür setzt sich die Organisation ein?"});
+  const ct=h("input",{maxlength:"60",placeholder:"Was für eine Organisation? z. B. Handelsbund",style:"display:none;margin-top:6px"});
+  ty.onchange=()=>{ct.style.display=ty.value=="other"?"":"none"};
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    const n=nm.value.trim();if(!n)return say("Gib der Organisation einen Namen.");
+    if(ty.value=="other"&&!ct.value.trim())return say("Beschreibe kurz, was für eine Organisation es ist.");
+    const id=newId(),o={id,name:n,type:ty.value,customType:ct.value.trim(),desc:ds.value.trim(),founder,founderName,members:joins?{[founder]:founderName}:{},contrib:{},fund:0,ts:Date.now()};
+    if(GM())run(async()=>{await updateDoc(ref(),{["orgs."+id]:o});nm.value="";ds.value="";ct.value=""});
+    else{sendReq("org_create",{name:n,otype:ty.value,customType:ct.value.trim(),desc:ds.value.trim()});nm.value="";ds.value="";ct.value=""}
+  }},"Organisation gründen");
+  return h("div",{class:"box"},h("h2",{},"Organisation gründen"),h("label",{},"Name",nm),h("label",{},"Art",ty,ct),h("label",{},"Ziel",ds),h("div",{class:"row"},go));
+}
+function orgList(gm){
+  const box=h("div",{class:"box"},h("h2",{},"Alle Organisationen")),l=h("div",{style:"display:grid;gap:12px"});
+  const npcSel=h("select",{},...[...W.npcs].sort((a,b)=>a.name.localeCompare(b.name,"de")).map(n=>h("option",{value:n.id},cname(n.name))));
+  if(gm&&W.npcs.length)box.append(h("label",{},"NPC-Land zum Aufnehmen",npcSel));
+  box.append(l);
+  reg(()=>{
+    const os=orgsAll();
+    l.replaceChildren(...(os.length?os.map(o=>{
+      const names=Object.values(o.members||{}),mem=(o.members||{})[uid],btns=[];
+      if(gm){
+        btns.push(dbtn("➕ NPC aufnehmen",()=>{const n=W.npcs.find(x=>x.id==npcSel.value);if(!n)return say("Wähle zuerst ein NPC-Land.");run(()=>updateDoc(ref(),{["orgs."+o.id+".members."+n.id]:n.name+" (NPC)"}))}));
+        btns.push(dbtn("Auflösen",()=>{if(confirm("Organisation wirklich auflösen?"))run(()=>updateDoc(ref(),{["orgs."+o.id]:deleteField()}))},1));
+      }else btns.push(mem?dbtn("Austreten",()=>sendReq("org_leave",{org:o.id}),1):dbtn("Beitreten",()=>sendReq("org_join",{org:o.id})));
+      return h("div",{class:"item"},h("b",{},(OG[o.type]?OG[o.type].i+" ":"")+o.name),o.desc?h("p",{},o.desc):null,
+        h("small",{class:"muted"},(o.type=="other"?"Anderes: "+(o.customType||"?"):(OG[o.type]?OG[o.type].n:""))+" · gegründet von "+o.founderName+" · Fonds "+(o.fund||0)+" Mio. · Mitglieder: "+(names.length?names.join(", "):"keine")),
+        h("div",{class:"row",style:"margin-top:6px"},...btns));
+    }):[h("p",{class:"muted"},"Noch keine Organisationen.")]));
+  });
+  return box;
+}
+function orgView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const intro=h("div",{class:"box"},h("h2",{},"Internationale Organisationen"),h("p",{class:"muted"},"Organisationen lösen gemeinsame Probleme: Friedensmissionen, humanitäre Hilfe, Vermittlung und Wiederaufbau. Mitglieder zahlen in einen gemeinsamen Fonds ein. Pro 10 Mio. Beitrag gibt es 1 Welt-Ehrenpunkt, und je 5 Ehrenpunkte bringen +1 Einfluss pro Runde."));
+  if(gm){
+    const pl=h("div",{style:"display:grid;gap:12px"});
+    reg(()=>{
+      const ps=projAll().filter(p=>p.status=="pending"||p.status=="approved");
+      pl.replaceChildren(...(ps.length?ps.map(p=>{
+        const o=(W.orgs||{})[p.org],btns=p.status=="pending"?[
+          dbtn("Genehmigen",()=>{if(!o||(o.fund||0)<p.cost)return say("Der Fonds reicht nicht ("+(o?o.fund||0:0)+" Mio.).");run(()=>updateDoc(ref(),{["projects."+p.id+".status"]:"approved",["orgs."+o.id+".fund"]:o.fund-p.cost}))}),
+          dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["projects."+p.id+".status"]:"declined"})),1)]
+          :[dbtn("Abschließen (+3 Ehrenpunkte für alle Mitglieder)",()=>{
+            const u={["projects."+p.id+".status"]:"done"};
+            if(o)for(const id of Object.keys(o.members||{})){const st=(W.stats||{})[id];if(st)u["stats."+id+".honor"]=(st.honor||0)+3}
+            run(()=>updateDoc(ref(),u));
+          })];
+        return h("div",{class:"item"},h("b",{},p.title+" · "+p.cost+" Mio."),p.text?h("p",{},p.text):null,h("small",{class:"muted"},p.orgName+" · von "+p.byName+" · "+PS[p.status]+(o?" · Fonds "+(o.fund||0)+" Mio.":"")),h("div",{class:"row",style:"margin-top:6px"},...btns));
+      }):[h("p",{class:"muted"},"Keine offenen Projekte.")]));
+    });
+    return[intro,h("div",{class:"box"},h("h2",{},"Projekte"),pl),orgList(true),orgForm("gm","Weltgemeinschaft",false)];
+  }
+  const sel=h("select",{}),amt=h("input",{type:"number",min:"1",placeholder:"Betrag in Mio."}),pt=h("input",{maxlength:"40",placeholder:"Titel des Projekts"}),pc=h("input",{type:"number",min:"1",placeholder:"Kosten in Mio. (aus dem Fonds)"}),px=h("textarea",{style:"min-height:70px",placeholder:"Was soll das Projekt bewirken?"});
+  reg(()=>{
+    const mine=orgsAll().filter(o=>(o.members||{})[uid]),sig=mine.map(o=>o.id+":"+(o.fund||0)).join(",");
+    if(sel.dataset.sig!=sig){const v=sel.value;sel.replaceChildren(...mine.map(o=>h("option",{value:o.id},(OG[o.type]?OG[o.type].i+" ":"")+o.name+" · Fonds "+(o.fund||0)+" Mio.")));sel.dataset.sig=sig;if(v&&mine.some(o=>o.id==v))sel.value=v}
+  });
+  const need=()=>{
+    if(!(W.stats&&W.stats[uid])){say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");return null}
+    const o=(W.orgs||{})[sel.value];if(!o||!(o.members||{})[uid]){say("Tritt zuerst einer Organisation bei.");return null}
+    return o;
+  };
+  const dep=h("button",{class:"btn",type:"button",onclick:()=>{
+    const o=need();if(!o)return;
+    const a=Math.floor(Number(amt.value)),t=myStats(uid);
+    if(!(a>0))return say("Gib einen Betrag ab 1 ein.");
+    if(a>t.money)return say("Dafür reicht deine Staatskasse nicht ("+t.money+" Mio.).");
+    sendReq("deposit",{org:o.id,amount:a});amt.value="";
+  }},"Einzahlen");
+  const pr=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const o=need();if(!o)return;
+    const c=Math.floor(Number(pc.value)),ti=pt.value.trim();
+    if(!ti)return say("Gib dem Projekt einen Titel.");
+    if(!(c>0))return say("Gib die Kosten ab 1 ein.");
+    const id=newId();
+    run(async()=>{await updateDoc(ref(),{["projects."+id]:{id,org:o.id,orgName:o.name,title:ti,text:px.value.trim(),cost:c,by:uid,byName:mn(me),status:"pending",ts:Date.now(),season:W.season||1,round:W.round}});pt.value="";pc.value="";px.value=""});
+  }},"Projekt vorschlagen");
+  const pl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const mineIds=new Set(orgsAll().filter(o=>(o.members||{})[uid]).map(o=>o.id)),ps=projAll().filter(p=>mineIds.has(p.org));
+    pl.replaceChildren(...(ps.length?ps.map(p=>h("div",{class:"item"},h("b",{},p.title+" · "+p.cost+" Mio."),h("small",{class:"muted"},p.orgName+" · "+PS[p.status]+" · "+fmtT(p.ts)))):[h("p",{class:"muted"},"Noch keine Projekte.")]));
+  });
+  return[intro,
+    h("div",{class:"box"},h("h2",{},"Meine Organisationen"),h("label",{},"Organisation",sel),h("label",{},"Beitrag zum Fonds",amt),h("div",{class:"row"},dep),
+      h("h2",{style:"margin-top:8px"},"Projekt vorschlagen"),h("label",{},"Titel",pt),h("label",{},"Kosten",pc),h("label",{},"Beschreibung",px),h("div",{class:"row"},pr),h("p",{class:"muted"},"Der Spielleiter genehmigt Projekte, wenn der Fonds reicht. Nach erfolgreichem Abschluss bekommen alle Mitglieder 3 Ehrenpunkte.")),
+    orgList(false),h("div",{class:"box"},h("h2",{},"Projekte deiner Organisationen"),pl),orgForm(uid,mn(me),true)];
+}
+
+const RG={
+ nord:{i:"🛢️",n:"Nordarkon",txt:"Bedeutende Erdölvorkommen. Der Besitzer bekommt jede Runde +6 Mio.",tick:t=>{t.money+=6}},
+ sued:{i:"⛏️",n:"Südlibra",txt:"Wertvolle Rohstoffe, aber politisch instabil. Der Besitzer bekommt jede Runde +5 Mio. und verliert 2 Stabilität.",tick:t=>{t.money+=5;t.stability=Math.max(0,t.stability-2)}},
+ zent:{i:"🤖",n:"Zentria",txt:"Fortschrittliche Technologie und Wissenschaft. Der Besitzer bekommt jede Runde +2 Forschungspunkte.",tick:t=>{t.research+=2}},
+ insel:{i:"🏝️",n:"Die neue Insel",txt:"Neuland für Erkundung, Handel und politischen Einfluss. Der Besitzer bekommt jede Runde +1 Einfluss.",tick:t=>{t.influence+=1}},
+ custom:{i:"📍",n:"Gebiet",txt:""}
+};
+const PAL=["#4fb3a9","#e3a63c","#c26a8d","#7d9be0","#9bc25e","#d9774a","#a58be0","#d1c24a","#58b0d6","#c97f5d"];
+const colOf=id=>{if(!id)return"#3b4d63";let n=0;for(const c of id)n=(n*31+c.charCodeAt(0))%997;return PAL[n%PAL.length]};
+const SHAPE={nord:"M120,40 L330,30 L400,80 L360,140 L220,150 L130,110 Z",zent:"M250,170 L430,160 L470,230 L400,290 L270,280 L220,220 Z",sued:"M90,250 L230,270 L260,350 L190,400 L90,380 L60,310 Z"};
+const CTR={nord:[245,90],zent:[345,225],sued:[155,330]};
+const regionsAll=()=>Object.values(W.regions||{});
+const pendingClaims=()=>W&&uid&&GM()?Object.values(W.claims||{}).filter(c=>c.status=="pending").length:0;
+const sv=(t,a={},...k)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e[x]=v;else e.setAttribute(x,v)}e.append(...k.filter(c=>c!=null));return e};
+const setOwner=(rid,o)=>run(()=>updateDoc(ref(),{["regions."+rid+".owner"]:o||null}));
+function mapView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  let sel=null;
+  const svg=sv("svg",{viewBox:"0 0 700 420",role:"img","aria-label":"Weltkarte",style:"width:100%;height:auto;border-radius:12px;background:#0a1624"});
+  const det=h("div",{class:"box"}),list=h("div",{style:"display:grid;gap:10px"});
+  const eff=r=>(RG[r.kind]||RG.custom).txt||r.desc||"";
+  const info=()=>{
+    const r=sel&&(W.regions||{})[sel];
+    det.replaceChildren(...(r?[h("h2",{},(RG[r.kind]||RG.custom).i+" "+r.name),h("p",{},eff(r)||"Keine besonderen Eigenschaften."),h("p",{class:"muted"},"Besitzer: "+(r.owner?nmOf(r.owner):"frei"))]:[h("h2",{},"Gebiet wählen"),h("p",{class:"muted"},"Tippe ein Gebiet auf der Karte an.")]));
+  };
+  const draw=()=>{
+    const rs=regionsAll();let ci=0;
+    svg.replaceChildren(sv("rect",{x:0,y:0,width:700,height:420,fill:"#0a1624"}));
+    if(!rs.length)svg.append(sv("text",{x:350,y:210,"text-anchor":"middle",fill:"#9fb3c8","font-size":"20"},"Noch keine Gebiete angelegt"));
+    for(const r of rs){
+      const on=sel==r.id,at={fill:colOf(r.owner),"fill-opacity":".88",stroke:on?"#ffffff":"#26405a","stroke-width":on?4:2,style:"cursor:pointer",role:"button",tabindex:"0","aria-label":r.name,onclick:()=>{sel=r.id;draw();info()}};
+      let shape,cx,cy;
+      if(SHAPE[r.kind]){shape=sv("path",{d:SHAPE[r.kind],...at});[cx,cy]=CTR[r.kind]}
+      else if(r.kind=="insel"){shape=sv("ellipse",{cx:570,cy:300,rx:80,ry:55,...at});cx=570;cy=300}
+      else{const x=470+(ci%2)*115,y=20+(Math.floor(ci/2)%5)*52;ci++;shape=sv("rect",{x,y,width:105,height:44,rx:8,...at});cx=x+52;cy=y+22}
+      const small=r.kind=="custom",tx={"text-anchor":"middle",fill:"#fff","paint-order":"stroke",stroke:"#0d1b2a","stroke-width":3,"pointer-events":"none"};
+      svg.append(shape,sv("text",{...tx,x:cx,y:cy-2,"font-size":small?"12":"17","font-weight":"700"},(RG[r.kind]||RG.custom).i+" "+r.name),sv("text",{...tx,x:cx,y:cy+(small?14:18),"font-size":"12"},r.owner?nmOf(r.owner):"frei"));
+    }
+  };
+  const myClaim=rid=>Object.values(W.claims||{}).some(c=>c.uid==uid&&c.region==rid&&c.status=="pending");
+  reg(()=>{
+    draw();info();
+    const rs=regionsAll();
+    list.replaceChildren(...(rs.length?rs.map(r=>{
+      const btns=[];
+      if(gm){if(r.owner)btns.push(dbtn("Frei machen",()=>setOwner(r.id,null),1));btns.push(dbtn("Löschen",()=>{if(confirm("Gebiet wirklich löschen?"))run(()=>updateDoc(ref(),{["regions."+r.id]:deleteField()}))},1))}
+      else if(r.owner==uid)btns.push(dbtn("Aufgeben",()=>{if(confirm("Gebiet wirklich aufgeben?"))sendReq("release",{region:r.id})},1));
+      else if(!r.owner)btns.push(myClaim(r.id)?h("small",{class:"muted"},"Anspruch angemeldet, der Spielleiter entscheidet."):dbtn("Anspruch anmelden",()=>{
+        const id=newId();run(()=>updateDoc(ref(),{["claims."+id]:{id,region:r.id,regionName:r.name,uid,name:mn(me),status:"pending",ts:Date.now()}}));
+      }));
+      return h("div",{class:"item",style:"border-color:"+colOf(r.owner)},h("b",{},(RG[r.kind]||RG.custom).i+" "+r.name+" · "+(r.owner?"Besitzer: "+nmOf(r.owner):"frei")),eff(r)?h("p",{},eff(r)):null,btns.length?h("div",{class:"row",style:"margin-top:6px"},...btns):null);
+    }):[h("p",{class:"muted"},gm?"Lege unten die Gebiete an.":"Der Spielleiter hat noch keine Gebiete angelegt.")]));
+  });
+  const out=[h("div",{class:"box"},h("h2",{},"Weltkarte"),svg),det,h("div",{class:"box"},h("h2",{},"Alle Gebiete"),list)];
+  if(!gm)return out;
+  // Admin: manage regions
+  const std=h("button",{class:"btn",type:"button",onclick:()=>{
+    const u={},names={nord:"Nordarkon",sued:"Südlibra",zent:"Zentria",insel:"Die neue Insel"};
+    for(const k of Object.keys(names))if(!(W.regions||{})[k])u["regions."+k]={id:k,kind:k,name:names[k],owner:null};
+    if(!Object.keys(u).length)return say("Die Standard-Gebiete gibt es schon.");
+    run(()=>updateDoc(ref(),u));
+  }},"Standard-Gebiete anlegen");
+  const cn=h("input",{maxlength:"24",placeholder:"Name des Gebiets"}),cd=h("input",{maxlength:"120",placeholder:"Besonderheit (optional)"});
+  const addc=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const n=cn.value.trim();if(!n)return say("Gib dem Gebiet einen Namen.");
+    const id=newId();run(async()=>{await updateDoc(ref(),{["regions."+id]:{id,kind:"custom",name:n,desc:cd.value.trim(),owner:null}});cn.value="";cd.value=""});
+  }},"Eigenes Gebiet hinzufügen");
+  const rsel=h("select",{}),csel=h("select",{});
+  reg(()=>{
+    const rsig=regionsAll().map(r=>r.id+r.name).join(","),v=rsel.value;
+    if(rsel.dataset.sig!=rsig){rsel.replaceChildren(...regionsAll().map(r=>h("option",{value:r.id},r.name)));rsel.dataset.sig=rsig;if(v&&(W.regions||{})[v])rsel.value=v}
+    const cs=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,n:p.country})),...W.npcs.map(n=>({id:n.id,n:n.name+" (NPC)"}))],csig=cs.map(c=>c.id).join(","),v2=csel.value;
+    if(csel.dataset.sig!=csig){csel.replaceChildren(...cs.map(c=>h("option",{value:c.id},c.n)));csel.dataset.sig=csig;if(v2&&cs.some(c=>c.id==v2))csel.value=v2}
+  });
+  const give=h("button",{class:"btn",type:"button",onclick:()=>{if(!rsel.value||!csel.value)return say("Wähle ein Gebiet und ein Land.");setOwner(rsel.value,csel.value)}},"Zuweisen");
+  const cl=h("div",{style:"display:grid;gap:10px"});
+  reg(()=>{
+    const cs=Object.values(W.claims||{}).filter(c=>c.status=="pending").sort((a,b)=>a.ts-b.ts);
+    cl.replaceChildren(...(cs.length?cs.map(c=>h("div",{class:"item"},h("b",{},c.name+" möchte "+c.regionName),h("div",{class:"row",style:"margin-top:6px"},
+      dbtn("Genehmigen",()=>{const r=(W.regions||{})[c.region];if(!r)return say("Das Gebiet gibt es nicht mehr.");if(r.owner)return say("Das Gebiet ist schon vergeben.");run(()=>updateDoc(ref(),{["claims."+c.id+".status"]:"approved",["regions."+c.region+".owner"]:c.uid}))}),
+      dbtn("Ablehnen",()=>run(()=>updateDoc(ref(),{["claims."+c.id+".status"]:"declined"})),1)))):[h("p",{class:"muted"},"Keine offenen Ansprüche.")]));
+  });
+  out.push(h("div",{class:"box"},h("h2",{},"Ansprüche der Spieler"),cl),
+    h("div",{class:"box"},h("h2",{},"Gebiete verwalten"),h("div",{class:"row"},std),h("label",{},"Eigenes Gebiet",cn),h("label",{},"Besonderheit",cd),h("div",{class:"row"},addc),
+      h("label",{},"Gebiet",rsel),h("label",{},"Land",csel),h("div",{class:"row"},give),
+      h("p",{class:"muted"},"Der Besitzer eines Gebiets bekommt jede Runde automatisch dessen Vorteil. Eigene Gebiete haben keine Boni, du kannst sie nach deinen Regeln auswerten.")));
+  return out;
+}
+
+const AIFORMAT='{"news":"","npc_messages":[{"npc":"NPC-ID","to":"SPIELER-ID","text":""}],"deal_decisions":[{"id":"","decision":"active|declined"}],"loan_decisions":[{"id":"","decision":"approved|declined"}],"claim_decisions":[{"id":"","decision":"approved|declined"}],"project_decisions":[{"id":"","decision":"approved|declined"}],"stat_changes":[{"id":"LAND-ID","field":"money|debt|income|military|research|influence|intel|stability|honor","delta":0,"reason":""}]}';
+function aiExportText(){
+  const ns=npcSet();
+  const rel=new Set([...waiting().map(k=>k.split("|")[0]),...dealsAll().filter(d=>d.status=="pending"||d.status=="active").flatMap(d=>[d.from,d.to])]);
+  const C=[...Object.entries(W.players).filter(([,p])=>p.country).map(([id,p])=>({id,name:p.country,president:p.name,skill:p.skill,npc:false})),...W.npcs.map(n=>({id:n.id,name:n.name,skill:n.skill,npc:true}))].filter(c=>!c.npc||rel.has(c.id)).map(c=>({...c,stats:myStats(c.id),action:(W.actions||{})[c.id]||null}));
+  const st={
+    season:W.season||1,round:W.round,countries:C,
+    otherNpcCountries:W.npcs.filter(n=>!rel.has(n.id)).map(n=>n.id+":"+n.name+":"+n.skill).join(";"),
+    regions:regionsAll().map(r=>({id:r.id,name:r.name,kind:r.kind,owner:r.owner||null})),
+    activeDeals:dealsAll().filter(d=>d.status=="active").map(d=>({type:dtName(d.type),a:d.fromName,b:d.toName})),
+    chatsAwaitingNpcReply:waiting().map(k=>{const[n,p]=k.split("|");return{npc:n,npcName:nmOf(n),to:p,toName:nmOf(p),last:chatMsgs(k).slice(-6).map(m=>({from:m.fromName,text:m.text}))}}),
+    pendingDeals:dealsAll().filter(d=>d.status=="pending"&&ns.has(d.to)&&!ns.has(d.from)).map(d=>({id:d.id,type:dtName(d.type),from:d.fromName,to:d.toName,text:d.text})),
+    pendingLoans:Object.values(W.loans||{}).filter(l=>l.status=="pending").map(l=>({id:l.id,country:l.name,amount:l.amount,purpose:l.purpose,stats:myStats(l.uid)})),
+    pendingClaims:Object.values(W.claims||{}).filter(c=>c.status=="pending").map(c=>({id:c.id,country:c.name,region:c.regionName})),
+    pendingProjects:projAll().filter(p=>p.status=="pending").map(p=>({id:p.id,org:p.orgName,title:p.title,cost:p.cost,fund:((W.orgs||{})[p.org]||{}).fund||0,text:p.text}))
+  };
+  return "Du bist der KI-Assistent des Spielleiters im rundenbasierten Strategiespiel PRÄSIDENT. Jeder Spieler führt ein eigenes Land (Wirtschaft, Militär, Forschung, Diplomatie, Handel). NPC-Länder handeln eigenständig mit eigenen Interessen und reagieren auf die Spieler. Die Welt ist nach dem Wirtschaftskollaps \"Der Schwarze Monat\" im Wiederaufbau. Werte: money (Staatskasse), debt, income, military, research, influence, intel, stability (0-100), honor.\n\nAufgabe: Werte die Aktionen der Spieler fair und realistisch aus, schreibe Antworten der NPC-Länder auf wartende Chats (kurz, in der Rolle des Landes), entscheide offene Abkommen, Kredite, Gebietsansprüche und Projekte und schlage moderate Wertänderungen vor (meist -15 bis +15). Schreibe außerdem Weltnews für diese Runde (Text mit den wichtigsten Ereignissen).\n\nAntworte NUR mit einem JSON-Objekt ohne Erklärung und ohne Markdown, in genau diesem Format. Leere Listen sind erlaubt. Nutze nur IDs aus dem Spielstand:\n"+AIFORMAT+"\n\nSPIELSTAND:\n"+JSON.stringify(st);
+}
+function aiPlan(o){
+  const lines=[],u={},msgs=[],acc={},chg={},owned={},fund={},keys=STAT.map(x=>x.k);
+  const bump=(id,f,d)=>{acc[id]=acc[id]||myStats(id);const v=(acc[id][f]||0)+d;acc[id][f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v);(chg[id]=chg[id]||new Set()).add(f)};
+  const bad=t=>lines.push("⚠️ "+t+" übersprungen (ungültig)");
+  if(typeof o.news=="string"&&o.news.trim())lines.push("📰 Weltnews-Entwurf (kommt in die Auswertung)");
+  for(const m of o.npc_messages||[]){
+    if(!W.npcs.some(n=>n.id==m.npc)||!W.players[m.to]||!String(m.text||"").trim()){bad("Nachricht");continue}
+    msgs.push({npc:m.npc,to:m.to,text:String(m.text).trim().slice(0,1400)});lines.push("💬 "+nmOf(m.npc)+" → "+nmOf(m.to)+": "+String(m.text).slice(0,80));
+  }
+  for(const d of o.deal_decisions||[]){
+    const x=(W.deals||{})[d.id];
+    if(!x||x.status!="pending"||!["active","declined"].includes(d.decision)){bad("Abkommen");continue}
+    u["deals."+x.id+".status"]=d.decision;u["deals."+x.id+".decided"]=Date.now();
+    lines.push("📜 "+dtName(x.type)+" "+x.fromName+" ↔ "+x.toName+": "+(d.decision=="active"?"annehmen":"ablehnen"));
+  }
+  for(const d of o.loan_decisions||[]){
+    const l=(W.loans||{})[d.id];
+    if(!l||l.status!="pending"||!["approved","declined"].includes(d.decision)||!(W.stats||{})[l.uid]){bad("Kredit");continue}
+    u["loans."+l.id+".status"]=d.decision;
+    if(d.decision=="approved"){bump(l.uid,"money",l.amount);bump(l.uid,"debt",l.amount)}
+    lines.push("🏦 Kredit "+l.name+" "+l.amount+" Mio.: "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const d of o.claim_decisions||[]){
+    const c=(W.claims||{})[d.id],r=c&&(W.regions||{})[c.region];
+    if(!c||c.status!="pending"||!["approved","declined"].includes(d.decision)){bad("Anspruch");continue}
+    if(d.decision=="approved"){if(!r||r.owner||owned[r.id]){bad("Anspruch (Gebiet nicht frei)");continue}owned[r.id]=true;u["regions."+r.id+".owner"]=c.uid}
+    u["claims."+c.id+".status"]=d.decision;lines.push("🗺️ "+c.name+" → "+c.regionName+": "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const d of o.project_decisions||[]){
+    const p=(W.projects||{})[d.id],og=p&&(W.orgs||{})[p.org];
+    if(!p||p.status!="pending"||!["approved","declined"].includes(d.decision)){bad("Projekt");continue}
+    if(d.decision=="approved"){
+      const f=og?(fund[og.id]??(og.fund||0)):0;
+      if(!og||f<p.cost){bad("Projekt (Fonds reicht nicht)");continue}
+      fund[og.id]=f-p.cost;u["orgs."+og.id+".fund"]=f-p.cost;
+    }
+    u["projects."+p.id+".status"]=d.decision;lines.push("🌐 Projekt „"+p.title+"“: "+(d.decision=="approved"?"genehmigen":"ablehnen"));
+  }
+  for(const c of o.stat_changes||[]){
+    const dl=Number(c.delta);
+    if(!(W.stats||{})[c.id]||!keys.includes(c.field)||!isFinite(dl)||dl===0){bad("Wertänderung");continue}
+    const d=Math.max(-50,Math.min(50,Math.round(dl)));bump(c.id,c.field,d);
+    const x=STAT.find(z=>z.k==c.field);lines.push(x.i+" "+nmOf(c.id)+": "+x.n+" "+(d>0?"+":"")+d+(c.reason?" ("+String(c.reason).slice(0,60)+")":""));
+  }
+  for(const[id,fs]of Object.entries(chg))for(const f of fs)u["stats."+id+"."+f]=acc[id][f];
+  return{lines,u,msgs,news:typeof o.news=="string"?o.news.trim():""};
+}
+function aiView(){
+  const exp=h("textarea",{readonly:"",style:"min-height:140px",placeholder:"Hier erscheint der Text für Claude."});
+  const copy=h("button",{class:"btn",type:"button",onclick:async()=>{
+    exp.value=aiExportText();
+    try{await navigator.clipboard.writeText(exp.value);say("Kopiert. Füge den Text jetzt bei Claude ein.")}catch{say("Markiere den Text und kopiere ihn von Hand.")}
+  }},"Spielstand für Claude erzeugen und kopieren");
+  const inp=h("textarea",{style:"min-height:140px",placeholder:"Antwort von Claude (JSON) hier einfügen"});
+  const prev=h("div",{style:"display:grid;gap:8px"});let plan=null;
+  const apply=h("button",{class:"btn",type:"button",disabled:"",onclick:async()=>{
+    if(!plan)return;
+    try{
+      if(Object.keys(plan.u).length)await updateDoc(ref(),plan.u);
+      for(const m of plan.msgs)await addDoc(mcol(),{public:false,parties:[m.npc,m.to],fromId:m.npc,fromName:nmOf(m.npc),toName:nmOf(m.to),text:m.text,ts:Date.now(),season:W.season||1,round:W.round});
+      if(plan.news)draft.news=plan.news;
+      plan=null;apply.disabled=true;inp.value="";prev.replaceChildren(h("p",{class:"muted"},"Übernommen."));
+      say("Übernommen. Den Weltnews-Entwurf findest du unter Spielleitung → Auswertung.");
+    }catch(e){say(AE[e.code]||e.message)}
+  }},"Übernehmen");
+  const check=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    let o;
+    try{o=JSON.parse(inp.value.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim())}
+    catch{plan=null;apply.disabled=true;prev.replaceChildren(h("p",{class:"muted"},"Das ist kein gültiges JSON. Kopiere nur das JSON aus Claudes Antwort."));return}
+    plan=aiPlan(o||{});
+    prev.replaceChildren(...(plan.lines.length?plan.lines.map(l=>h("div",{class:"item"},l)):[h("p",{class:"muted"},"Nichts zu übernehmen.")]));
+    apply.disabled=!plan.lines.some(l=>!l.startsWith("⚠️"));
+  }},"Prüfen");
+  return[h("div",{class:"box"},h("h2",{},"🤖 KI-Helfer: Claude unterstützt die Spielleitung"),h("p",{class:"muted"},"Claude macht nur Vorschläge. Du siehst alles vor dem Übernehmen und entscheidest selbst.")),
+    h("div",{class:"box"},h("h2",{},"1. Spielstand an Claude schicken"),h("p",{class:"muted"},"Der Text enthält Regeln, Länderwerte, Aktionen und alles, was auf eine Entscheidung wartet."),h("div",{class:"row"},copy),exp),
+    h("div",{class:"box"},h("h2",{},"2. Antwort von Claude prüfen"),h("p",{class:"muted"},"Füge Claudes Antwort (JSON) ein und tippe auf Prüfen."),inp,h("div",{class:"row"},check,apply),prev)];
+}
+
+const GEO="33,65;27,30;41,20;28,3;42.5,1.5;-12,18;17,-61.8;2,10;-34,-64;40,45;40.5,47.5;9,40;-25,134;24.5,-76;26,50.5;24,90;13.2,-59.5;50.6,4.5;17.2,-88.7;9.5,2.3;27.5,90.5;-17,-65;44,17.8;-22,24;-10,-52;4.5,114.7;42.7,25.5;12.3,-1.7;-3.4,29.9;-33,-71;35,103;10,-84;56,10;51,10;15.4,-61.4;19,-70.7;11.7,42.6;-1.5,-78.5;13.8,-88.9;7.5,-5.5;15.3,39;58.7,25.5;-26.5,31.5;-17.7,178;64,26;46.5,2.5;-0.8,11.6;13.5,-15.3;42,43.5;7.9,-1.2;12.1,-61.7;39,22;15.5,-90.3;10.5,-11;12,-15;5,-59;19,-72.5;14.8,-86.6;22,79;-2,118;33,44;32,53;53.3,-8;64.9,-18;31.4,35;42.8,12.5;18.1,-77.3;36,138;15.5,48;31,36.5;12.7,105;6,12.5;58,-100;16,-24;48,67;25.3,51.2;0.5,38;41.5,74.5;1.5,173;4,-73;-11.8,43.4;-2.5,23.5;-1,15;45.2,15.5;21.7,-79;29.3,47.6;19,103;-29.6,28.2;56.9,24.9;33.9,35.9;6.5,-9.5;27,17;47.1,9.55;55.3,23.9;49.8,6.1;-19,47;-13.2,34;4,102;3.2,73.2;17,-4;35.9,14.4;32,-6;7.1,171;20.5,-10.5;-20.3,57.5;23.5,-102;6.9,158.2;47,28.5;43.7,7.4;46.8,103;42.8,19.3;-18.5,35;21,96;-22,17;-0.5,166.9;28.3,84;-41,174;12.9,-85;52.2,5.5;17,9;9.5,8;40,127;41.6,21.7;62,10;21,57;47.5,14.5;-8.8,125.8;30,70;7.5,134.6;8.5,-80;-6.5,145;-23.4,-58.4;-9.2,-75;12.5,122;52,19.4;39.5,-8;-2,29.9;46,25;60,90;-9,160;-13.5,28;-13.6,-172.4;43.9,12.5;0.2,6.6;24,45;62,15;46.8,8.2;14.5,-14.5;44,21;-4.7,55.5;8.5,-11.8;-19,29.8;1.35,103.8;48.7,19.7;46.1,14.8;5,46;40,-3.7;7.8,80.7;17.3,-62.7;13.9,-61;13.2,-61.2;-29,24;15,30;36.5,128;7.5,30;4,-56;35,38.5;38.9,71;-6.4,34.9;15,101;8.6,1.2;-20.4,-174.8;10.5,-61.3;15,19;49.8,15.5;34,9;39,35;39,59;-7.5,178.7;1.4,32.3;49,32;47,19.5;-33,-56;41.4,64.6;-16,167;41.9,12.45;7,-66;24,54;39,-98;54,-2;16,107;53.7,28;6.6,20.5;35,33;72,-40".split(";").map(x=>x.split(",").map(Number));
+const geoOf=n=>{const i=COUNTRIES.indexOf(n);return i<0?null:GEO[i]};
+const prj=g=>[(g[1]+180)*1000/360,(90-g[0])*500/180];
+let preTarget=null,landD="",landState=0,cData=null;
+const selPre=sel=>{if(preTarget&&sel.options&&[...sel.options].some(o=>o.value==preTarget))sel.value=preTarget};
+// ===== GLOBUS: Daten laden =====
+// ===== GLOBUS: Daten laden =====
+const NUM="4,818,8,12,20,24,28,226,32,51,31,231,36,44,48,50,52,56,84,204,64,68,70,72,76,96,100,854,108,152,156,188,208,276,212,214,262,218,222,384,232,233,748,242,246,250,266,270,268,288,308,300,320,324,624,328,332,340,356,360,368,364,372,352,376,380,388,392,887,400,116,120,124,132,398,634,404,417,296,170,174,180,178,191,192,414,418,426,428,422,430,434,438,440,442,450,454,458,462,466,470,504,584,478,480,484,583,498,492,496,499,508,104,516,520,524,554,558,528,562,566,408,807,578,512,40,626,586,585,591,598,600,604,608,616,620,646,642,643,90,894,882,674,678,682,752,756,686,688,690,694,716,702,703,705,706,724,144,659,662,670,710,729,410,728,740,760,762,834,764,768,776,780,148,203,788,792,795,798,800,804,348,858,860,548,336,862,784,840,826,704,112,140,196,304".split(",").map(Number);
+const HUES=[205,140,32,285,350,172,56,318],DIMF="#1f3a56";
+const hsh=s=>{let n=7;for(const ch of String(s))n=(n*31+ch.charCodeAt(0))>>>0;return n};
+const TOPO=["https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json","https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"];
+const D3U="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm",TJU="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm";
+let GLB=null,GLstate=0;const GLcbs=new Set();
+function prepTopo(d3,tj,t,meta){
+  const o=t.objects.countries,gs=o.geometries,feats=tj.feature(t,o).features;
+  const borders=tj.mesh(t,o,(a,b)=>a!==b),coast=tj.mesh(t,o,(a,b)=>a===b);
+  // Nachbarländer bekommen verschiedene Blautöne
+  const nb=tj.neighbors(gs),col=gs.map(()=>0);
+  const order=gs.map((_,i)=>i).sort((a,b)=>nb[b].length-nb[a].length);
+  for(const i of order){const used=new Set(nb[i].map(j=>col[j]).filter(c=>c>0));let c=1;while(used.has(c))c++;col[i]=c}
+  const cmap=new Map();
+  feats.forEach((f,i)=>{
+    const ci=f.id==null?-1:NUM.indexOf(Number(f.id));
+    f.nm=ci<0?null:COUNTRIES[ci];f.key=f.id!=null?f.id:(f.properties&&f.properties.name);f.col=col[i];const hh=hsh(f.key);f.fc="hsl("+HUES[(col[i]-1)%HUES.length]+","+[38,48,58][hh%3]+"%,"+[34,41,48][(hh>>3)%3]+"%)";cmap.set(f.key,f.fc);
+  });
+  if(meta)for(const f of feats){
+    const polys=f.geometry.type=="Polygon"?[f.geometry.coordinates]:f.geometry.type=="MultiPolygon"?f.geometry.coordinates:[];
+    let best=null,ba=-1;
+    for(const pc of polys){const g={type:"Polygon",coordinates:pc},a=d3.geoArea(g);if(a>ba){ba=a;best=g}}
+    f.cen=best?d3.geoCentroid(best):[0,0];f.rad=Math.sqrt(Math.max(ba,1e-9)/Math.PI);f.bb=d3.geoBounds(f);
+  }
+  return{feats,borders,coast,cmap,order:meta?feats.filter(f=>f.nm).sort((a,b)=>b.rad-a.rad):null};
+}
+function loadGlobe(cb){
+  if(cb)GLcbs.add(cb);
+  const fire=()=>GLcbs.forEach(f=>{try{f()}catch(e){}});
+  if(GLstate)return;GLstate=1;
+  (async()=>{
+    try{
+      const[d3,tj]=await Promise.all([import(D3U),import(TJU)]);
+      const get=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+      let lo=null;
+      try{lo=prepTopo(d3,tj,await get(TOPO[1]))}catch(e){}
+      const mk=()=>({d3,tj,lo,hi:null,proj:d3.geoOrthographic().clipAngle(90).precision(.7),grat:d3.geoGraticule10()});
+      if(lo){GLB=mk();GLstate=2;fire()}
+      try{
+        const hi=prepTopo(d3,tj,await get(TOPO[0]),true);
+        if(lo)for(const f of lo.feats){const c=hi.cmap.get(f.key);if(c)f.fc=c}
+        if(!GLB){GLB=mk();GLstate=2}
+        GLB.hi=hi;fire();
+      }catch(e){if(!GLB){GLstate=3;fire()}}
+    }catch(e){GLstate=3;fire()}
+  })();
+}
+// ===== GLOBUS: Zeichnen (Canvas, orthografische Projektion) =====
+function renderGlobe(ctx,o){
+  const d3=o.d3,G=o.G,W=o.W,H=o.H,z=o.z,rot=o.rot,proj=o.proj,TAU=Math.PI*2;
+  const R=Math.min(W,H)*0.46,k=R*z,cx=W/2,cy=H/2;
+  proj.rotate([-rot[0],-rot[1],0]).scale(k).translate([cx,cy]);
+  const path=d3.geoPath(proj,ctx),SPH={type:"Sphere"},hits=[];
+  ctx.save();ctx.setTransform(o.dpr,0,0,o.dpr,0,0);
+  ctx.fillStyle="#040b15";ctx.fillRect(0,0,W,H);
+  if(z<3){ // Sterne
+    ctx.fillStyle="rgba(210,225,245,.55)";let s=7;
+    for(let i=0;i<70;i++){s=(s*9301+49297)%233280;const x=s/233280*W;s=(s*9301+49297)%233280;const y=s/233280*H;s=(s*9301+49297)%233280;ctx.fillRect(x,y,s/233280>.8?1.6:1,s/233280>.8?1.6:1)}
+  }
+  if(k<4*Math.max(W,H)){ // Atmosphäre
+    const gl=ctx.createRadialGradient(cx,cy,k*.97,cx,cy,k*1.13);gl.addColorStop(0,"rgba(100,170,235,.42)");gl.addColorStop(1,"rgba(100,170,235,0)");
+    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,k*1.13,0,TAU);ctx.fill();
+  }
+  const og=ctx.createRadialGradient(cx-k*.32,cy-k*.38,k*.05,cx,cy,k*1.02);og.addColorStop(0,"#1d4a74");og.addColorStop(1,"#08203a");
+  ctx.beginPath();path(SPH);ctx.fillStyle=og;ctx.fill();
+  ctx.beginPath();path(G.grat);ctx.strokeStyle="rgba(120,170,215,.16)";ctx.lineWidth=.6;ctx.stroke();
+  // Länder
+  const src=(o.moving&&z<6&&G.lo)?G.lo:(G.hi||G.lo),feats=src.feats;
+  const groups=new Map();
+  for(const f of feats){const c=(f.nm&&!o.byName.has(f.nm))?DIMF:f.fc;let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(f)}
+  for(const[c,a]of groups){ctx.beginPath();for(const f of a)path(f);ctx.fillStyle=c;ctx.fill("evenodd")}
+  ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.beginPath();path(src.coast);ctx.strokeStyle="#7fb2dc";ctx.lineWidth=1.1;ctx.stroke();
+  ctx.beginPath();path(src.borders);ctx.strokeStyle="rgba(190,220,245,.9)";ctx.lineWidth=.9;ctx.stroke();
+  // Gebiete von Spielern, eigenes Land, Auswahl
+  for(const f of feats){
+    const n=f.nm&&o.byName.get(f.nm);if(!n)continue;
+    const sl=n.id==o.sel;if(!(n.pl||n.own||sl))continue;
+    ctx.beginPath();path(f);
+    if(sl){ctx.globalAlpha=.5;ctx.fillStyle="#f4cd7c";ctx.fill("evenodd")}
+    else if(n.pl){ctx.globalAlpha=.62;ctx.fillStyle=n.col;ctx.fill("evenodd")}
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=sl?"#ffffff":n.own?"#f4cd7c":n.col;ctx.lineWidth=sl?3:n.own?2.6:2;ctx.stroke();
+  }
+  // Kugel-Schattierung
+  const sh=ctx.createRadialGradient(cx-k*.35,cy-k*.4,k*.2,cx,cy,k);sh.addColorStop(0,"rgba(255,255,255,.06)");sh.addColorStop(.7,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(2,8,18,.5)");
+  ctx.beginPath();ctx.arc(cx,cy,k,0,TAU);ctx.fillStyle=sh;ctx.fill();
+  ctx.beginPath();path(SPH);ctx.strokeStyle="rgba(130,185,235,.55)";ctx.lineWidth=1.2;ctx.stroke();
+  const vis=ll=>d3.geoDistance(rot,ll)<1.5;
+  // Beziehungen (Großkreise)
+  for(const l of o.lines){
+    ctx.save();ctx.beginPath();path({type:"LineString",coordinates:[l.a,l.b]});
+    ctx.strokeStyle=l.c;ctx.globalAlpha=l.op||.9;ctx.lineWidth=l.w;ctx.lineCap="round";ctx.setLineDash(l.d?l.d.split(" ").map(Number):[]);
+    ctx.shadowColor=l.c;ctx.shadowBlur=6;ctx.stroke();ctx.restore();
+    if(l.icon){const m=d3.geoInterpolate(l.a,l.b)(.5);if(vis(m)){const p=proj(m);if(p){ctx.font='15px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(l.icon,p[0],p[1])}}}
+  }
+  // Länder-Namen (nur wenn groß genug)
+  const named=new Set(),placed=[],mk=[];
+  const order=[...o.nodes].sort((a,b)=>((b.id==o.sel)-(a.id==o.sel))||((b.own?1:0)-(a.own?1:0))||(b.pl-a.pl));
+  const sd=Math.PI/2-.02;
+  for(const n of order){
+    if(d3.geoDistance(rot,n.ll)>=sd)continue;
+    const p=proj(n.ll);if(!p)continue;
+    const on=n.id==o.sel,own=n.own,prio=n.pl||on||own;
+    const dense=placed.some(q=>Math.abs(q[0]-p[0])<16&&Math.abs(q[1]-p[1])<16);
+    const flag=prio||(z>=2&&!dense),name=prio||(z>=4&&!dense);
+    if(flag)placed.push(p);if(name)named.add(n.name);
+    mk.push({n,p,flag,name,on,own});hits.push({id:n.id,x:p[0],y:p[1]});
+  }
+  if(o.names&&G.hi){
+    const boxes=[];ctx.font='600 11px Karla,system-ui,sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+    for(const f of G.hi.order){
+      if(named.has(f.nm))continue;
+      const dist=d3.geoDistance(rot,f.cen);if(dist>1.2)continue;
+      const wpx=1.7*f.rad*k*Math.cos(dist),tw=f.nm.length*6.4;
+      if(wpx<Math.max(36,tw))continue;
+      const p=proj(f.cen);if(!p)continue;
+      if(boxes.some(b=>Math.abs(b[0]-p[0])<(b[2]+tw)/2&&Math.abs(b[1]-p[1])<13))continue;
+      boxes.push([p[0],p[1],tw]);
+      ctx.lineWidth=3;ctx.strokeStyle="#0a1624";ctx.strokeText(f.nm,p[0],p[1]);ctx.fillStyle="rgba(232,240,250,.95)";ctx.fillText(f.nm,p[0],p[1]);
+    }
+  }
+  // Marker
+  ctx.textAlign="center";ctx.lineJoin="round";
+  for(const m of mk){
+    const{n,p,flag,name,on,own}=m,x=p[0],y=p[1],col=n.pl?n.col:"#7d8a99";
+    if(own){ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.strokeStyle="#f4cd7c";ctx.lineWidth=2;ctx.stroke()}
+    ctx.beginPath();ctx.arc(x,y,n.pl?5:(flag?3:2),0,TAU);ctx.fillStyle=col;ctx.fill();
+    ctx.lineWidth=own||on?2:1;ctx.strokeStyle=own||on?"#fff":"#0d1b2a";ctx.stroke();
+    ctx.textBaseline="alphabetic";
+    if(flag&&n.flag){ctx.font=(n.pl||on?17:13)+'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.fillStyle="#fff";ctx.fillText(n.flag,x,y-9)}
+    if(name){ctx.font=(n.pl?'700 12px':'600 10px')+' Karla,system-ui,sans-serif';ctx.lineWidth=3;ctx.strokeStyle="#0a1624";ctx.strokeText(n.name,x,y+19);ctx.fillStyle="#f1ece0";ctx.fillText(n.name,x,y+19)}
+  }
+  ctx.restore();
+  return hits;
+}
+
+const EV={alliance:{c:"#5fcf8a",w:3,d:"",n:"Bündnis"},trade:{c:"#e3a63c",w:2.5,d:"7 4",n:"Handel"},peace:{c:"#6aa6e0",w:2,d:"2 5",n:"Nichtangriff"},other:{c:"#b9b3a5",w:2,d:"4 4",n:"Vertrag"}};
+const ATK_COST=10;
+function worldMapView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const narrow=typeof innerWidth!="undefined"&&innerWidth<700,AR0=narrow?1:1.5,raf=typeof requestAnimationFrame=="function";
+  const show={deals:true,spy:true,war:true,names:true};
+  const ZMIN=.75,ZMAX=80,DEG=180/Math.PI,wrapLon=l=>((l+540)%360)-180,clampLat=l=>Math.max(-89.5,Math.min(89.5,l));
+  let sel=preTarget||null,full=false,drag=null,vel=[0,0],inertia=0,animId=0,lastTap=null,moving=false,mvT=0,pend=false,hits=[],cw=900,ch=600,dpr=1;
+  const mg=me&&me.country?geoOf(me.country):null;
+  let rot=mg?[mg[1],mg[0]]:[10,25],z=1;
+  const cv=h("canvas",{role:"img","aria-label":"Globus mit allen Ländern",tabindex:"0",style:"width:100%;aspect-ratio:"+AR0+";border-radius:14px;touch-action:pan-y;cursor:grab;display:block;border:1px solid #223c57;user-select:none;-webkit-user-select:none;outline:none;background:#040b15"});
+  const ctx=cv.getContext?cv.getContext("2d"):null;
+  const det=h("div",{class:"mapinfo"}),note=h("p",{class:"muted"}),zl=h("span",{class:"pill soft"},"1.0×");
+  const size=()=>{
+    const r=cv.getBoundingClientRect?cv.getBoundingClientRect():{width:900,height:600};
+    const w=Math.max(120,Math.round(r.width)||900),hh=Math.max(120,Math.round(r.height)||600);
+    dpr=Math.min(2,(typeof devicePixelRatio!="undefined"&&devicePixelRatio)||1);
+    const pw=Math.round(w*dpr),ph=Math.round(hh*dpr);
+    if(cv.width!=pw||cv.height!=ph){cv.width=pw;cv.height=ph}
+    cw=w;ch=hh;
+  };
+  const baseR=()=>Math.min(cw,ch)*.46;
+  const nodes=()=>{
+    const L=[];
+    for(const[id,p]of Object.entries(W.players))if(p.country){const g=geoOf(p.country);if(g)L.push({id,name:p.country,g,pl:true,p})}
+    for(const n of W.npcs){const g=geoOf(n.name);if(g)L.push({id:n.id,name:n.name,g,pl:false,n})}
+    return L;
+  };
+  const draw=()=>{
+    if(!ctx)return;
+    size();
+    zl.textContent=z.toFixed(1)+"×";
+    note.textContent=GLstate==1?"Globus wird geladen ...":GLstate==3?"Der Globus konnte nicht geladen werden (kein Internet?).":"";
+    if(!GLB){
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#040b15";ctx.fillRect(0,0,cw,ch);
+      ctx.beginPath();ctx.arc(cw/2,ch/2,baseR(),0,6.2832);ctx.fillStyle="#0c2540";ctx.fill();
+      return;
+    }
+    const ns=nodes(),byName=new Map(),list=[],P={};
+    for(const n of ns){
+      const it={id:n.id,name:n.name,ll:[n.g[1],n.g[0]],pl:n.pl,col:n.pl?colOf(n.id):"#7d8a99",own:n.id==uid,flag:flagOf(n.name)};
+      list.push(it);byName.set(n.name,it);P[n.id]=it.ll;
+    }
+    const ls=[];
+    if(show.deals)for(const d of dealsAll()){
+      const mine=d.from==uid||d.to==uid,e=EV[d.type]||EV.other;
+      if(d.status=="active")ls.push({a:d.from,b:d.to,c:e.c,w:e.w,d:e.d,icon:""});
+      else if(d.status=="pending"&&(gm||mine))ls.push({a:d.from,b:d.to,c:e.c,w:1.5,d:"1 6",icon:"",op:.6});
+    }
+    if(show.spy)for(const o of Object.values(W.ops||{}))if((gm||o.uid==uid)&&(o.status=="pending"||(o.resolvedRound!=null&&o.resolvedRound>=W.round-1)))ls.push({a:o.uid,b:o.target,c:"#b48cf0",w:2,d:"5 4",icon:"🕵️"});
+    if(show.war)for(const a of Object.values(W.attacks||{}))if((gm||a.uid==uid)&&(a.status=="pending"||(a.resolvedRound!=null&&a.resolvedRound>=W.round-1)))ls.push({a:a.uid,b:a.target,c:a.status=="lost"?"#8a3535":"#ff5a4f",w:a.status=="pending"?3:4,d:a.status=="pending"?"9 5":"",icon:"⚔️"});
+    const lines=ls.filter(l=>P[l.a]&&P[l.b]).map(l=>({...l,a:P[l.a],b:P[l.b]}));
+    hits=renderGlobe(ctx,{d3:GLB.d3,G:GLB,W:cw,H:ch,dpr,rot,z,proj:GLB.proj,moving,nodes:list,byName,sel,lines,names:show.names});
+  };
+  const schedule=()=>{if(!raf)return draw();if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;draw()})};
+  const setMoving=()=>{moving=true;clearTimeout(mvT);mvT=setTimeout(()=>{moving=false;schedule()},170)};
+  const setZ=v=>{z=Math.min(ZMAX,Math.max(ZMIN,v))};
+  const rotateBy=(dx,dy)=>{const f=DEG/(baseR()*z),c=Math.max(.25,Math.cos(rot[1]/DEG));rot=[wrapLon(rot[0]-dx*f/c),clampLat(rot[1]+dy*f)]};
+  // sanfter Flug zu einem Punkt
+  const flyTo=(c,zt,ms=800)=>{
+    zt=Math.min(ZMAX,Math.max(ZMIN,zt));
+    if(!raf||!GLB){rot=[c[0],clampLat(c[1])];z=zt;draw();return}
+    cancelAnimationFrame(inertia);const id=++animId,r0=[...rot],z0=z,it=GLB.d3.geoInterpolate(r0,c),t0=performance.now();
+    moving=true;clearTimeout(mvT);
+    const step=now=>{
+      if(id!=animId)return;
+      let k=Math.min(1,(now-t0)/ms);k=1-Math.pow(1-k,3);
+      const p=it(k);rot=[wrapLon(p[0]),clampLat(p[1])];z=Math.exp(Math.log(z0)+(Math.log(zt)-Math.log(z0))*k);
+      if(k<1){draw();requestAnimationFrame(step)}else{moving=false;draw()}
+    };
+    requestAnimationFrame(step);
+  };
+  const zoomC=f=>flyTo(rot,z*f,350);
+  const focus=id=>{
+    const n=nodes().find(x=>x.id==id);if(!n)return;
+    sel=id;info();
+    const f=GLB&&GLB.hi?GLB.hi.feats.find(x=>x.nm==n.name):null;
+    const c=f?f.cen:[n.g[1],n.g[0]],rad=f?f.rad:.04,a=Math.min(1.45,Math.max(.03,rad*1.7));
+    flyTo(c,Math.max(1.2,.74/Math.sin(a)));
+  };
+  const fitWorld=()=>flyTo(mg?[mg[1],mg[0]]:[10,25],1);
+  const fitPlayers=()=>{
+    const ps=nodes().filter(n=>n.pl);if(!ps.length)return say("Noch keine Spieler mit Land.");
+    if(ps.length==1)return focus(ps[0].id);
+    if(!GLB)return;
+    const pts=ps.map(n=>[n.g[1],n.g[0]]),c=GLB.d3.geoCentroid({type:"MultiPoint",coordinates:pts});
+    let md=0;for(const q of pts)md=Math.max(md,GLB.d3.geoDistance(c,q));
+    flyTo(c,md>1.1?1:Math.max(1,.91/Math.sin(Math.min(1.5,md*1.3+.05))));
+  };
+  // Antippen: erst das Land darunter, sonst der nächste Marker
+  const countryAt=(x,y)=>{
+    if(!GLB||!GLB.hi)return null;
+    if(Math.hypot(x-cw/2,y-ch/2)>baseR()*z)return null;
+    const ll=GLB.proj.invert([x,y]);if(!ll||!isFinite(ll[0])||!isFinite(ll[1]))return null;
+    for(const f of GLB.hi.feats){
+      if(!f.nm)continue;const b=f.bb;
+      if(ll[1]<b[0][1]||ll[1]>b[1][1])continue;
+      if(!(b[0][0]<=b[1][0]?(ll[0]>=b[0][0]&&ll[0]<=b[1][0]):(ll[0]>=b[0][0]||ll[0]<=b[1][0])))continue;
+      if(GLB.d3.geoContains(f,ll))return f.nm;
+    }
+    return null;
+  };
+  const tapAt=e=>{
+    const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    let best=null;const nm=countryAt(x,y);
+    if(nm){const n=nodes().find(q=>q.name==nm);if(n)best=n.id}
+    if(!best){let bd=18;for(const t of hits){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;best=t.id}}}
+    if(best){sel=best;draw();info()}
+  };
+  // --- Bedienung: Maus, ein Finger, Pinch, Trägheit, Doppeltippen
+  const ptrs=new Map();
+  cv.onwheel=e=>{e.preventDefault();animId++;setZ(z*Math.exp(-e.deltaY*(e.deltaMode==1?.05:.0016)));setMoving();schedule()};
+  cv.onpointerdown=e=>{
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType});
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    drag={moved:0};vel=[0,0];animId++;if(raf)cancelAnimationFrame(inertia);cv.style.cursor="grabbing";setMoving();
+  };
+  cv.onpointermove=e=>{
+    const p=ptrs.get(e.pointerId);if(!p||!drag)return;
+    const nx=e.clientX,ny=e.clientY;
+    if(ptrs.size>=2){
+      const o=[...ptrs.entries()].find(([k])=>k!=e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(nx-o.x,ny-o.y);
+      if(d0>4&&d1>4)setZ(z*d1/d0);
+      drag.moved=99;
+    }else{
+      const dx=nx-p.x,dy=ny-p.y;rotateBy(dx,dy);drag.moved+=Math.abs(dx)+Math.abs(dy);vel=[vel[0]*.5+dx*.5,vel[1]*.5+dy*.5];
+    }
+    p.x=nx;p.y=ny;setMoving();schedule();
+  };
+  const coast=()=>{
+    rotateBy(vel[0],vel[1]);vel=[vel[0]*.93,vel[1]*.93];draw();
+    if(Math.hypot(vel[0],vel[1])>.4)inertia=requestAnimationFrame(coast);else{moving=false;draw()}
+  };
+  const up=e=>{
+    const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);cv.style.cursor="grab";
+    if(!ptrs.size&&drag){
+      if(drag.moved>6){
+        if(raf&&Math.hypot(vel[0],vel[1])>2&&e.type!="pointercancel"){clearTimeout(mvT);moving=true;inertia=requestAnimationFrame(coast)}
+        else{moving=false;schedule()}
+      }else if(e.type!="pointercancel"){
+        const now=Date.now();
+        if(lastTap&&now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<30){flyTo(rot,z*2.2,380);lastTap=null}
+        else{lastTap={t:now,x:e.clientX,y:e.clientY};tapAt(e)}
+      }
+    }
+    setTimeout(()=>{if(!ptrs.size)drag=null},0);
+  };
+  cv.onpointerup=up;cv.onpointercancel=up;
+  cv.onkeydown=e=>{
+    const k=e.key;let used=true;
+    if(k=="ArrowLeft")rotateBy(70,0);else if(k=="ArrowRight")rotateBy(-70,0);else if(k=="ArrowUp")rotateBy(0,70);else if(k=="ArrowDown")rotateBy(0,-70);
+    else if(k=="+"||k=="="){zoomC(1.5);e.preventDefault();return}
+    else if(k=="-"){zoomC(1/1.5);e.preventDefault();return}
+    else if(k=="Home"){fitWorld();e.preventDefault();return}
+    else if(k=="Escape"&&full){setFull(false);return}
+    else used=false;
+    if(used){e.preventDefault();schedule()}
+  };
+  // --- Vollbild
+  const wrap=h("div",{class:"box mapwrap"});
+  const fsBtn=dbtn("⛶ Vollbild",()=>setFull(!full),1);
+  function setFull(v){
+    full=v;wrap.className="box mapwrap"+(v?" full":"");fsBtn.textContent=v?"✕ Schließen":"⛶ Vollbild";
+    if(document.body)document.body.style.overflow=v?"hidden":"";
+    raf?requestAnimationFrame(draw):draw();
+  }
+  const onResize=()=>{if(!cv.isConnected){removeEventListener("resize",onResize);return}schedule()};
+  if(typeof addEventListener=="function")addEventListener("resize",onResize);
+  // --- Info-Feld
+  const info=()=>{
+    const n=sel&&nodes().find(x=>x.id==sel);
+    if(!n){det.replaceChildren(h("h3",{},"Land wählen"),h("p",{class:"muted"},"Tippe ein Land an. Ziehen dreht den Globus, Doppeltippen zoomt, mit zwei Fingern oder dem Mausrad zoomst du."));return}
+    const kind=n.pl?"Spieler: Präsident "+n.p.name:"NPC-Land",sk=skName(n.pl?n.p.skill:n.n.skill);
+    const act=dealsAll().filter(d=>d.status=="active"&&(d.from==n.id||d.to==n.id)).map(d=>dtName(d.type)+" mit "+(d.from==n.id?d.toName:d.fromName));
+    const mine=[];
+    for(const o of Object.values(W.ops||{}))if((gm||o.uid==uid)&&o.target==n.id&&o.status=="success"&&o.report)mine.push(h("p",{},"🕵️ "+(gm?o.fromName+": ":"")+o.report.join(" · ")));
+    for(const a of Object.values(W.attacks||{}))if((gm||a.uid==uid)&&a.target==n.id&&a.report)mine.push(h("p",{},(gm?a.fromName+": ":"")+a.report.join(" · ")));
+    const btns=[];
+    if(!gm&&n.id!=uid){
+      const go=(t,pre)=>()=>{if(full)setFull(false);if(pre)preTarget=n.id;tab=t;if(t=="chat"){chat=n.id;draft.msg=""}render()};
+      btns.push(dbtn("💬 Chat",go("chat",false)),dbtn("📜 Abkommen",go("deals",true)),dbtn("🕵️ Ausspähen",go("spy",true)),dbtn("⚔️ Angreifen",go("war",true)));
+    }
+    det.replaceChildren(h("h3",{},cname(n.name)),h("p",{},kind+" · "+sk),h("p",{class:"muted"},act.length?"Aktive Abkommen: "+act.join(", "):"Keine aktiven Abkommen."),...mine,btns.length?h("div",{class:"row"},...btns):null);
+  };
+  const tgl=(k,t)=>{const b=h("button",{class:"tab on",type:"button","aria-pressed":"true",onclick:()=>{show[k]=!show[k];b.className="tab"+(show[k]?" on":"");b.setAttribute("aria-pressed",String(show[k]));schedule()}},t);return b};
+  const jump=h("select",{"aria-label":"Land anzeigen"});
+  const fillJump=()=>{const ns=nodes().sort((a,b)=>a.name.localeCompare(b.name,"de")),sig=ns.map(n=>n.id).join();if(jump.dataset.sig==sig)return;jump.dataset.sig=sig;jump.replaceChildren(h("option",{value:""},"Land suchen ..."),...ns.map(n=>h("option",{value:n.id},cname(n.name))))};
+  jump.onchange=()=>{if(jump.value){focus(jump.value);jump.value=""}};
+  reg(()=>{fillJump();draw();info()});
+  const cb=()=>{if(!cv.isConnected){GLcbs.delete(cb);return}schedule()};
+  loadGlobe(cb);
+  const ctl=h("div",{class:"row mapctl"},dbtn("＋",()=>zoomC(1.6)),dbtn("－",()=>zoomC(1/1.6),1),dbtn("🌍 Welt",fitWorld,1),dbtn("👥 Spieler",fitPlayers,1),...(mg?[dbtn("📍 Mein Land",()=>focus(uid),1)]:[]),fsBtn,zl,jump);
+  const lg=h("div",{class:"row"},tgl("deals","🤝 Abkommen"),tgl("spy","🕵️ Geheimdienst"),tgl("war","⚔️ Angriffe"),tgl("names","🏷️ Ländernamen"));
+  wrap.append(h("h2",{class:"hide-full"},"Globus"),ctl,cv,note,lg,det,
+    h("p",{class:"muted hide-full"},"Ziehe den Globus, um ihn zu drehen. Zoomen geht mit Mausrad, mit zwei Fingern oder per Doppeltippen. Tippe ein Land an, um sein Gebiet hervorzuheben: Ländergrenzen sind helle Linien, Länder von Spielern sind in der Spielerfarbe gefüllt, dein eigenes Land hat einen goldenen Rand. Linien zeigen Beziehungen: grün Bündnis, gelb Handel, blau Nichtangriff, grau Vertrag. Aktive Abkommen sieht jeder. 🕵️ Geheimdienst und ⚔️ Angriffe siehst nur du selbst (und der Spielleiter), auch das Ziel erfährt davon nichts. Auf dem Handy drehst du mit einem Finger nach links und rechts. Für alle Richtungen nutze ⛶ Vollbild."));
+  return[wrap];
+}
+function warView(){
+  const gm=GM(),me=W.players[uid];
+  if(!gm&&!me)return[h("div",{class:"box"},"Du bist in dieser Welt nicht angemeldet.")];
+  const list=h("div",{style:"display:grid;gap:12px"});
+  const item=(a,who)=>h("div",{class:"item",style:"border-color:"+(a.status=="won"?"#5fcf8a":a.status=="lost"?"#a33":"var(--amber)")},h("b",{},"⚔️ "+(who?a.fromName+" → ":"")+a.toName+" · Einsatz "+a.power),h("small",{class:"muted"},fmtT(a.ts)+" · Runde "+a.round+" · "+({pending:"läuft, Ergebnis nach Rundenende",won:"Sieg",lost:"Niederlage"}[a.status]||a.status)),a.report?h("p",{},a.report.join("\n")):null);
+  if(gm){
+    reg(()=>{const a=Object.values(W.attacks||{}).sort((x,y)=>y.ts-x.ts);list.replaceChildren(...(a.length?a.map(x=>item(x,true)):[h("p",{class:"muted"},"Noch keine Angriffe.")]))});
+    return[h("div",{class:"box"},h("h2",{},"⚔️ Angriffe aller Länder"),h("p",{class:"muted"},"Spieler sehen nur ihre eigenen Angriffe, und das Ziel wird nicht benachrichtigt. Möchtest du einen Angriff bekannt machen, schreibe ihn in die Weltnews. Angriffe werden beim Abschluss der Runde ausgewürfelt."),list)];
+  }
+  const tg=h("select",{},...contacts().map(c=>h("option",{value:c.id},c.name)));
+  selPre(tg);
+  const pw=h("input",{type:"number",min:"1",placeholder:"Einsatzstärke in Militärpunkten"}),info=h("p",{class:"muted"});
+  reg(()=>{info.textContent="Dein Militär: "+myStats(uid).military+" · Kosten pro Angriff: "+ATK_COST+" Mio."});
+  const go=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(!(W.stats&&W.stats[uid]))return say("Der Spielleiter legt deine Werte noch an. Versuche es gleich noch einmal.");
+    const t=myStats(uid),n=Math.floor(Number(pw.value));
+    if(!tg.value)return say("Wähle ein Ziel.");
+    if(!(n>=1))return say("Gib eine Einsatzstärke ab 1 ein.");
+    if(n>t.military)return say("So viel Militär hast du nicht ("+t.military+").");
+    if(t.money<ATK_COST)return say("Dafür reicht deine Staatskasse nicht.");
+    if(Object.values(W.attacks||{}).some(a=>a.uid==uid&&a.status=="pending"))return say("Du hast schon einen laufenden Angriff.");
+    sendReq("attack",{target:tg.value,power:n});pw.value="";
+  }},"Angriff starten");
+  reg(()=>{const a=Object.values(W.attacks||{}).filter(x=>x.uid==uid).sort((x,y)=>y.ts-x.ts);list.replaceChildren(...(a.length?a.map(x=>item(x,false)):[h("p",{class:"muted"},"Noch keine Angriffe.")]))});
+  return[h("div",{class:"box"},h("h2",{},"⚔️ Militär: Angriff planen"),h("label",{},"Ziel",tg),h("label",{},"Einsatzstärke",pw),info,h("div",{class:"row"},go),
+      h("p",{class:"muted"},"Das Ergebnis wird am Ende der Runde ausgewürfelt: Deine Einsatzstärke (±20 %, Militär-Talent +10 %) gegen das Militär des Ziels (±20 %, +15 % Heimvorteil). Bei einem Sieg verliert das Ziel Militär und Stabilität, du erbeutest Geld. Verluste hast du immer, und jeder Angriff kostet Einfluss. Der Angriff und das Ergebnis sind nur für dich sichtbar.")),
+    h("div",{class:"box"},h("h2",{},"Deine Angriffe"),list),reqBox()];
+}
+
+function newsView(){
+  const box=h("div",{class:"box"},h("h2",{},"Weltnews")),list=h("div",{style:"display:grid;gap:16px"});
+  box.append(list);
+  reg(()=>{
+    const items=[...W.news].reverse().map(n=>h("div",{class:"news"},h("h3",{},(n.season?"Season "+n.season+" · ":"")+"Nach Runde "+n.round),h("p",{},n.text)));
+    list.replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine Nachrichten. Nach der ersten Auswertung erscheinen sie hier.")]));
+  });
+  return[box];
+}
+
+function setupView(){
+  const me=W.players[uid];let pickS=me.skill||"",pickC=me.country||"";
+  const q=h("input",{placeholder:"Land suchen ...",autocomplete:"off"}),list=h("div",{class:"clist",role:"listbox","aria-label":"Länder"}),cur=h("p",{}),stat=h("p",{class:"muted"}),grid=h("div",{class:"skills"});
+  const takenBy=n=>{const e=Object.entries(W.players).find(([id,p])=>id!=uid&&p.country==n);return e?e[1].name:null};
+  const drawC=()=>{
+    const f=q.value.trim().toLowerCase(),sc=list.scrollTop;
+    cur.textContent=pickC?"Gewähltes Land: "+cname(pickC):"Noch kein Land gewählt.";
+    const saved=W.players[uid]||{};
+    stat.textContent=saved.country&&saved.skill&&saved.country==pickC&&saved.skill==pickS?"✅ Gespeichert: "+cname(saved.country)+" · "+skName(saved.skill):"Noch nicht gespeichert.";
+    list.replaceChildren(...[...COUNTRIES].sort((a,b)=>a.localeCompare(b,"de")).filter(n=>!f||n.toLowerCase().includes(f)).map(n=>{
+      const t=takenBy(n),at={type:"button",class:"cbtn"+(pickC==n?" on":""),"aria-selected":String(pickC==n),onclick:()=>{pickC=n;drawC()}};
+      if(t)at.disabled="";
+      return h("button",at,h("span",{class:"fl","aria-hidden":"true"},flagOf(n)||"🏳️"),h("span",{},n+(t?" (vergeben: "+t+")":"")));
+    }));
+    list.scrollTop=sc;
+  };
+  q.oninput=drawC;
+  const drawS=()=>grid.replaceChildren(...SK.map(s=>h("button",{type:"button",class:"sk"+(pickS==s.k?" on":""),"aria-pressed":String(pickS==s.k),onclick:()=>{pickS=s.k;drawS();drawC()}},h("b",{},s.i+" "+s.n),h("span",{},s.d))));
+  drawS();reg(drawC);
+  const save=h("button",{class:"btn",type:"button",onclick:()=>{
+    if(!pickC||!pickS)return say("Wähle ein Land und ein Talent.");
+    run(()=>runTransaction(db,async t=>{
+      const r0=ref(),w=(await t.get(r0)).data();
+      if(Object.entries(w.players).some(([id,p])=>id!=uid&&p.country==pickC))throw Error("Dieses Land hat schon ein anderer Spieler gewählt.");
+      const u={["players."+uid+".country"]:pickC,["players."+uid+".skill"]:pickS};
+      t.update(r0,u);
+    }));
+  }},"Land und Talent speichern");
+  const lobby=W.status=="lobby";
+  return[h("div",{class:"box"},h("h2",{},"Land und Talent wählen"),
+    h("p",{class:"muted"},lobby?"Bevor das Spiel startet, muss jeder Spieler ein Land und ein Talent wählen. Alle Länder, die kein Spieler wählt, werden beim Start zu NPC-Ländern. Du kannst bis zum Start wechseln.":"Die Welt läuft schon. Wähle ein Land und ein Talent, dann kannst du mitspielen. Wählst du ein NPC-Land, übernimmst du es."),
+    cur,stat,h("label",{},"Land",q),list,h("p",{},"Talent:"),grid,h("div",{class:"row"},save)),countryList()];
+}
+
+function goTo(t){tab=t;chat=null;preTarget=null;render();try{scrollTo({top:0,behavior:"smooth"})}catch(e){}}
+function mineView(){
+  const me=W.players[uid],sk=SK.find(s=>s.k==me.skill);
+  const TPL=[["💰 Wirtschaft","Wirtschaft: "],["🪖 Militär","Militär: "],["🔬 Forschung","Forschung: "],["🤝 Diplomatie","Diplomatie: "],["🚢 Handel","Handel: "]];
+  const cc=h("small",{class:"muted"}),cnt=()=>{cc.textContent=ta.value.length?ta.value.length+" Zeichen":""};
+  const ta=h("textarea",{placeholder:"Was tut dein Land in dieser Runde? Tippe oben auf ein Thema und schreibe dazu, was du vorhast.",oninput:()=>{draft.act=ta.value;cnt()}});
+  ta.value=draft.act!=null?draft.act:(W.actions[uid]||"");cnt();
+  const st=h("span",{class:"badge open"});
+  const chips=h("div",{class:"chips2"},...TPL.map(([l,t])=>h("button",{type:"button",class:"chip",onclick:()=>{const v=ta.value;ta.value=v+(v&&!v.endsWith("\n")?"\n":"")+t;draft.act=ta.value;cnt();ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}}},l)));
+  const save=h("button",{class:"btn",type:"button",onclick:()=>run(async()=>{await updateDoc(ref(),{["actions."+uid]:ta.value.trim()});draft.act=ta.value})},"✔ Aktionen einreichen");
+  reg(()=>{const a=W.actions[uid];st.className="badge "+(a?"ok":"open");st.textContent=a?"✅ Für Runde "+W.round+" eingereicht (änderbar bis zur Auswertung)":"⏳ Für Runde "+W.round+" noch nichts eingereicht"});
+  // Was ist jetzt zu tun?
+  const todo=h("div",{class:"todo"});
+  const trow=(ok,t,sub,on)=>h("button",{type:"button",class:ok?"ok":"open",onclick:on},h("span",{class:"dot","aria-hidden":"true"},ok?"✓":"!"),h("span",{},h("b",{},t),h("small",{class:"muted"},sub)));
+  reg(()=>{
+    const a=!!W.actions[uid],u=totalUnread(),d=openDeals();
+    todo.replaceChildren(
+      trow(a,a?"Aktionen für diese Runde eingereicht":"Aktionen für diese Runde einreichen",a?"Du kannst sie noch ändern.":"Schreibe unten, was dein Land tut.",()=>{ta.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>ta.focus(),350)}),
+      trow(u==0,u?u+" ungelesene Nachricht"+(u>1?"en":""):"Keine neuen Nachrichten",u?"Tippe, um den Chat zu öffnen.":"Alles gelesen.",()=>goTo("chat")),
+      trow(d==0,d?d+" Abkommen warten auf deine Antwort":"Keine offenen Abkommen",d?"Tippe, um sie zu beantworten.":"Nichts zu entscheiden.",()=>goTo("deals")));
+  });
+  // Schnellzugriff auf alles
+  const QA=[["💬","Chat","chat",totalUnread],["📜","Abkommen","deals",openDeals],["🕵️","Geheimdienst","spy"],["⚔️","Militär","war"],["🏦","Weltbank","bank"],["🌍","Globus","wmap"],["🌐","Organisationen","org"],["🗺️","Gebiete","map"],["📰","Weltnews","news"]];
+  const qa=h("div",{class:"qa"});
+  reg(()=>qa.replaceChildren(...QA.map(([i,l,t,f])=>{const n=f?f():0;return h("button",{type:"button",onclick:()=>goTo(t)},h("span",{class:"qi","aria-hidden":"true"},i),h("span",{class:"ql"},l),n?h("span",{class:"bd"},String(n)):null)})));
+  return[h("div",{class:"box hero2"},h("div",{class:"bigfl","aria-hidden":"true"},flagOf(me.country)||"🏳️"),h("div",{style:"display:grid;gap:4px;min-width:0"},h("h2",{},cname(me.country)),h("p",{},"Präsident "+me.name),sk?h("p",{class:"muted"},sk.i+" "+sk.n+" · "+sk.d):null)),
+    h("div",{class:"box"},h("h2",{},"Jetzt zu tun · Runde "+W.round),todo),
+    h("div",{class:"box"},h("h2",{},"Aktionen für Runde "+W.round),chips,ta,h("div",{class:"bar"},cc,h("div",{class:"row"},save)),st),
+    h("div",{class:"box"},h("h2",{},"Schnellzugriff"),qa),
+    h("div",{class:"box"},h("h2",{},"Deine Werte"),statGrid(uid),h("p",{class:"muted"},BON[me.skill]||"")),
+    reqBox()];
+}
+
+function dangerBox(){
+  return h("div",{class:"box",style:"border-color:#a33"},h("h2",{},"Spiel abbrechen"),
+    h("p",{class:"muted"},"Beendet dieses Spiel für alle seine Spieler. Länder, Werte und Weltnews werden gelöscht, die Spieler können danach ein anderes Spiel wählen."),
+    h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{
+      if(confirm("Wirklich abbrechen? Alle Länder, Werte und Weltnews werden gelöscht. Das lässt sich nicht rückgängig machen."))run(async()=>{
+        const sn={docs:[...(await getDocs(mcol())).docs,...(await getDocs(pcol())).docs]},members=Object.keys(W.players||{}),gid=curGame;let b=writeBatch(db),n=0;
+        for(const d of sn.docs){b.delete(d.ref);if(++n%400==0){await b.commit();b=writeBatch(db)}}
+        await b.commit();
+        const b2=writeBatch(db);b2.delete(doc(db,"worlds",gid));b2.delete(doc(db,"games",gid));
+        for(const id of members)b2.update(doc(db,"users",id),{game:""});
+        await b2.commit();
+      });
+    }},"Spiel jetzt abbrechen")));
+}
+
+function nameBox(){
+  const inp=h("input",{maxlength:"30",value:W.name||""});
+  return h("div",{class:"box"},h("h2",{},"Name des Spiels"),h("label",{},"Name",inp),h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{const v=inp.value.trim();if(!v)return say("Gib dem Spiel einen Namen.");run(()=>updateDoc(ref(),{name:v}))}},"Namen speichern")));
+}
+function seasonBox(){
+  const inp=h("input",{type:"number",min:"1",value:String(W.season||1)});
+  return h("div",{class:"box"},h("h2",{},"Season"),h("label",{},"Aktuelle Season",inp),
+    h("div",{class:"row"},h("button",{class:"btn alt",type:"button",onclick:()=>{const v=parseInt(inp.value);if(!(v>=1))return say("Gib eine Season ab 1 ein.");run(()=>updateDoc(ref(),{season:v}))}},"Season speichern")));
+}
+
+function gmLobby(){
+  const nn=h("input",{maxlength:"24",placeholder:"Name des NPC-Landes"});
+  const ns=h("select",{},...SK.map(s=>h("option",{value:s.k},s.i+" "+s.n)));
+  const add=h("button",{class:"btn alt",type:"button",onclick:()=>{
+    const n=nn.value.trim();if(!n)return say("Gib dem NPC-Land einen Namen.");
+    run(async()=>{await updateDoc(ref(),{npcs:arrayUnion({id:Date.now().toString(36),name:n,skill:ns.value})});nn.value=""});
+  }},"NPC-Land hinzufügen");
+  const start=h("button",{class:"btn",type:"button",onclick:()=>run(()=>{
+    const taken=new Set(Object.values(W.players).map(p=>p.country)),have=new Set(W.npcs.map(n=>n.name));
+    const gen=COUNTRIES.map((name,i)=>({id:"c"+i,name})).filter(c=>!taken.has(c.name)&&!have.has(c.name)).map(c=>({...c,skill:SK[Math.floor(Math.random()*SK.length)].k}));
+    return updateDoc(ref(),{status:"running",round:1,npcs:[...W.npcs,...gen]});
+  })},"Spiel starten (Runde 1)");
+  const info=h("p",{class:"muted"});
+  reg(()=>{
+    const ps=Object.values(W.players),miss=ps.filter(p=>!p.country||!p.skill);
+    start.disabled=!ps.length||miss.length>0;
+    info.textContent=!ps.length?"Noch keine Spieler in der Welt.":miss.length?"Es fehlen noch Land und Talent von: "+miss.map(p=>p.name).join(", "):ps.length+" Spieler sind bereit. Alle übrigen Länder werden beim Start zu NPC-Ländern.";
+  });
+  return[h("div",{class:"box"},h("h2",{},"Welt vorbereiten"),h("p",{},"Alle freigegebenen Spieler sind automatisch in der Welt und wählen selbst ihr Land und ihr Talent aus einer Liste aller Länder. Beim Start werden alle übrigen Länder zu NPC-Ländern. Du kannst hier zusätzlich eigene NPC-Länder anlegen."),
+    h("label",{},"NPC-Land",nn),h("label",{},"Fähigkeit des NPC",ns),h("div",{class:"row"},add),info,start),countryList()];
+}
+
+function evalView(){
+  const list=h("div",{style:"display:grid;gap:12px"});
+  reg(()=>{
+    const ids=Object.keys(W.players);
+    list.replaceChildren(...(ids.length?ids.map(id=>{const p=W.players[id],a=W.actions[id];
+      return h("div",{class:"item"},h("b",{},(p.country?cname(p.country):"Ohne Land")+" · Präsident "+p.name),h("p",a?{}:{class:"muted"},a||"Noch nichts eingereicht."))}):[h("p",{class:"muted"},"Keine Spieler.")]));
+  });
+  const ta=h("textarea",{placeholder:"Die wichtigsten Ereignisse dieser Runde: Bündnisse, Wirtschaft, Konflikte, Forschung, Aktionen der NPC-Länder ...",oninput:()=>{draft.news=ta.value}});
+  ta.value=draft.news;
+  const fin=h("button",{class:"btn",type:"button",onclick:()=>{
+    const t=ta.value.trim();if(!t)return say("Schreibe zuerst die Weltnews für diese Runde.");
+    const u={news:arrayUnion({round:W.round,season:W.season||1,text:t}),round:W.round+1,actions:{}};
+    const nr=W.round+1,pen={},ad2={};
+    for(const[pu,m]of Object.entries(W.reqs||{}))for(const[rid,r]of Object.entries(m||{}))if(r&&r.status!="new")u["reqs."+pu+"."+rid]=deleteField();
+    for(const op of Object.values(W.ops||{})){
+      if(op.status!="pending"||!OT[op.type])continue;
+      const t=myStats(op.uid);
+      if(Math.random()<opChance(t.intel,skillOf(op.uid),op.type)){u["ops."+op.id+".status"]="success";u["ops."+op.id+".report"]=opReport(op)}
+      else{u["ops."+op.id+".status"]="failed";pen[op.uid]=(pen[op.uid]||0)+3}
+      u["ops."+op.id+".resolvedRound"]=W.round;
+    }
+    const dd=(id,f,d)=>{(ad2[id]=ad2[id]||{})[f]=((ad2[id]||{})[f]||0)+d};
+    for(const a of Object.values(W.attacks||{})){
+      if(a.status!="pending")continue;
+      const A=myStats(a.uid),T=myStats(a.target),sk=skillOf(a.uid),pw=Math.min(a.power,A.military);
+      const at=pw*(0.8+Math.random()*0.4)*(sk=="mil"?1.1:1),df=T.military*(0.8+Math.random()*0.4)*1.15,win=at>df;
+      let rep2;
+      if(win){
+        const lt=Math.min(T.military,Math.round(pw*0.5)),loot=Math.min(T.money,8),la=Math.round(pw*0.3);
+        dd(a.target,"military",-lt);dd(a.target,"stability",-10);dd(a.target,"money",-loot);dd(a.uid,"money",loot);dd(a.uid,"military",-la);dd(a.uid,"influence",-2);
+        rep2=["⚔️ Angriff auf "+a.toName+": SIEG","Einsatz: "+pw+" Militär · Eigene Verluste: −"+la+" Militär","Gegner: −"+lt+" Militär, −10 Stabilität","Beute: +"+loot+" Mio. · Diplomatischer Preis: −2 Einfluss"];
+      }else{
+        const la=Math.round(pw*0.6),lt=Math.round(pw*0.2);
+        dd(a.uid,"military",-la);dd(a.uid,"influence",-3);dd(a.target,"military",-lt);
+        rep2=["⚔️ Angriff auf "+a.toName+": NIEDERLAGE","Einsatz: "+pw+" Militär · Eigene Verluste: −"+la+" Militär","Gegner: −"+lt+" Militär","Diplomatischer Preis: −3 Einfluss"];
+      }
+      u["attacks."+a.id+".status"]=win?"won":"lost";u["attacks."+a.id+".report"]=rep2;u["attacks."+a.id+".resolvedRound"]=W.round;
+    }
+    for(const[id,st0]of Object.entries(W.stats||{})){
+      const sk=skillOf(id),st={...BASE,...st0};
+      for(const iv of Object.values(W.invests||{}))if(iv.uid==id&&!iv.done&&iv.matures<=nr&&INV[iv.area]){INV[iv.area].apply(st,sk);u["invests."+iv.id+".done"]=true}
+      const avail=st.money+Math.round(st.income*(sk=="wir"?1.25:1)),interest=Math.round(st.debt*0.1),pay=Math.min(avail,interest);
+      st.money=avail-pay;
+      if(pay<interest){st.debt+=interest-pay;st.stability=Math.max(0,st.stability-5)}
+      st.research+=(sk=="tec"?3:2);st.influence+=(sk=="dip"?2:1)+Math.floor((st.honor||0)/5);
+      if(pen[id])st.influence=Math.max(0,st.influence-pen[id]);
+      const x2=ad2[id];if(x2)for(const[f,d]of Object.entries(x2)){const v=(st[f]||0)+d;st[f]=f=="stability"?Math.min(100,Math.max(0,v)):Math.max(0,v)}
+      for(const r of Object.values(W.regions||{}))if(r.owner==id&&RG[r.kind]&&RG[r.kind].tick)RG[r.kind].tick(st);
+      u["stats."+id]=st;
+    }
+    run(async()=>{await updateDoc(ref(),u);draft.news="";ta.value=""});
+  }},"Runde abschließen und Weltnews veröffentlichen");
+  return[h("div",{class:"box"},h("h2",{},"Aktionen der Spieler, Runde "+W.round),list),
+    h("div",{class:"box"},h("h2",{},"Weltnews dieser Runde"),h("p",{class:"muted"},"NPC-Länder steuerst du selbst. Ihre Entscheidungen gehören hier mit hinein. Beim Abschluss bekommen alle Länder ihre Rundenerträge, Investitionen wirken, und Geheimdienst-Missionen werden ausgewürfelt."),ta,fin)];
+}
+
+$("#gcreate").onclick=()=>{
+  if(!GM())return say("Nur Admins können Spiele erstellen.");
+  const name=$("#gname").value.trim()||"Spiel",sn=parseInt($("#gseason").value)||1,id=newId();
+  run(async()=>{
+    const b=writeBatch(db);
+    b.set(doc(db,"worlds",id),{gm:uid,gmName:profile.name,name,status:"lobby",season:sn,round:0,players:{},npcs:[],actions:{},news:[],stats:{},reqs:{},beats:{}});
+    b.set(doc(db,"games",id),{id,name,status:"lobby",gm:uid,gmName:profile.name,season:sn,round:0,players:0,ts:Date.now()});
+    await b.commit();$("#gname").value="";enterGame(id);
+  });
+};
+$("#backgames").onclick=()=>leave();
+
+let profile=null,unsubU=null,unsubA=null,mode="in",inSet=false;
+const ok=()=>!!(uid&&profile&&profile.status=="approved");
+function show(){
+  const a=ok();
+  $("#auth").hidden=!!uid;
+  $("#wait").hidden=!uid||a;
+  $("#home").hidden=!a||!!W||inSet;
+  $("#game").hidden=!a||!W||inSet;
+  $("#admin").hidden=!a||!GM()||!!W||inSet;
+  $("#settings").hidden=!a||!inSet;
+  $("#setbtn").hidden=!a;
+  $("#newgame").hidden=!a||!GM()||!!W||inSet;
+  $("#backgames").hidden=!a||!GM()||!W;
+  $("#userbar").hidden=!uid;
+  $("#hero").hidden=a&&!!W&&!inSet;
+  $("#fix").hidden=!(uid&&!profile);
+  $("#adminhint").textContent=profile&&profile.role=="admin"?"Du bist Hauptadmin: Nur du kannst anderen Admin-Rechte geben oder entziehen.":"Du bist Admin: Du kannst Spiele leiten und Spieler verwalten. Admin-Rechte ändern kann nur der Hauptadmin.";
+  $("#who").textContent=profile?profile.name+(profile.role=="admin"?" (Hauptadmin)":profile.role=="coadmin"?" (Admin)":""):"";
+  if(uid&&!a)$("#waitmsg").textContent=!profile?"Dein Account wird angelegt ...":profile.status=="removed"?"Dein Account wurde vom Admin entfernt.":profile.status=="rejected"?"Der Admin hat deine Registrierung abgelehnt oder deinen Zugang gesperrt.":"Dein Account wartet auf die Freigabe durch den Admin. Sobald er dich annimmt, geht es hier automatisch weiter.";
+}
+function authUI(){
+  const up=mode=="up";
+  $("#aname").parentElement.hidden=!up;
+  $("#atitle").textContent=up?"Registrieren":"Anmelden";
+  $("#asub").textContent=up?"Account erstellen":"Anmelden";
+  $("#amode").textContent=up?"Ich habe schon einen Account":"Neuen Account erstellen";
+}
+$("#amode").onclick=()=>{mode=mode=="in"?"up":"in";authUI()};
+$("#asub").onclick=()=>run(async()=>{
+  let email=$("#aemail").value.trim().toLowerCase();const pw=$("#apw").value,name=$("#aname").value.trim();
+  if(mode=="in"){if(!email.includes("@"))email+="@praesident.game";await signInWithEmailAndPassword(auth,email,pw);return}
+  if(!email.includes("@"))throw Error("Gib eine gültige E-Mail-Adresse ein.");
+  if(!name)throw Error("Gib einen Namen ein.");
+  const cr=await createUserWithEmailAndPassword(auth,email,pw),id=cr.user.uid,b=writeBatch(db);
+  const first=!(await getDoc(doc(db,"config","admin"))).exists();
+  if(first){b.set(doc(db,"config","admin"),{uid:id});b.set(doc(db,"users",id),{name,email,role:"admin",status:"approved"})}
+  else b.set(doc(db,"users",id),{name,email,role:"player",status:"pending"});
+  await b.commit();
+});
+$("#mk").onclick=async()=>{
+  try{
+    if(!ok()||!GM())throw Error("Nur Admins können Accounts erstellen.");
+    const name=$("#mkname").value.trim(),un=$("#mkuser").value.trim().toLowerCase(),pw=$("#mkpw").value;
+    if(!name)throw Error("Gib einen Anzeigenamen ein.");
+    if(!/^[a-z0-9._-]{3,20}$/.test(un))throw Error("Benutzername: 3 bis 20 Zeichen, nur Buchstaben, Zahlen, Punkt und Strich.");
+    if(pw.length<6)throw Error("Das Passwort braucht mindestens 6 Zeichen.");
+    const email=un+"@praesident.game",a2=getAuth(initializeApp(cfg,"second-"+Date.now()));
+    const cr=await createUserWithEmailAndPassword(a2,email,pw);
+    await setDoc(doc(db,"users",cr.user.uid),{name,email,username:un,role:"player",status:"approved",createdBy:uid});
+    await signOut(a2);
+    for(const x of["#mkname","#mkuser","#mkpw"])$(x).value="";
+    say("Account erstellt: Benutzername "+un+". Gib ihm das Passwort weiter.");
+  }catch(e){say(AE[e.code]||e.message)}
+};
+$("#fix").onclick=async()=>{
+  try{
+    const name=(prompt("Wie soll dein Anzeigename heißen?")||"").trim();
+    if(!name)return;
+    const email=auth.currentUser.email||"",b=writeBatch(db);
+    const first=!(await getDoc(doc(db,"config","admin"))).exists();
+    if(first){b.set(doc(db,"config","admin"),{uid});b.set(doc(db,"users",uid),{name,email,role:"admin",status:"approved"})}
+    else b.set(doc(db,"users",uid),{name,email,role:"player",status:"pending"});
+    await b.commit();say("Account angelegt.");
+  }catch(e){say(AE[e.code]||e.message)}
+};
+$("#logout").onclick=()=>{inSet=false;leave();signOut(auth)};
+$("#setbtn").onclick=()=>{inSet=true;$("#sname").value=profile.name;show()};
+$("#sback").onclick=()=>{inSet=false;show()};
+$("#ssave").onclick=()=>run(async()=>{
+  const n=$("#sname").value.trim();if(!n)throw Error("Der Name darf nicht leer sein.");
+  await updateDoc(doc(db,"users",uid),{name:n});
+  if(W&&W.players[uid])await updateDoc(ref(),{["players."+uid+".name"]:n});
+  inSet=false;show();
+});
+
+function adminWatch(){
+  unsubA=onSnapshot(collection(db,"users"),s=>{
+    const ord={pending:0,rejected:1,approved:2,removed:3};
+    const us=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!=uid).sort((a,b)=>ord[a.status]-ord[b.status]);
+    const set=(u,st)=>run(()=>updateDoc(doc(db,"users",u.id),{status:st}));
+    const b=(t,f,alt)=>h("button",{class:"btn mini"+(alt?" alt":""),type:"button",onclick:f},t);
+    const lab={pending:"wartet auf Freigabe",approved:"freigegeben",rejected:"abgelehnt",removed:"entfernt"};
+    const roleLab={admin:"Hauptadmin",coadmin:"Admin",player:"Spieler"};
+    const gname=id=>{const g=GAMES.find(x=>x.id==id);return g?g.name:id};
+    const fromGame=u=>run(async()=>{
+      const g=u.game;await updateDoc(doc(db,"users",u.id),{game:""});
+      if(g)try{await updateDoc(doc(db,"worlds",g),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()})}catch(e){}
+    });
+    const rem=u=>{if(!confirm("Account von "+u.name+" wirklich entfernen? Der Spieler wird auch aus seinem Spiel gelöscht."))return;
+      run(async()=>{
+        const g=u.game;await updateDoc(doc(db,"users",u.id),{status:"removed",game:""});
+        if(g)try{await updateDoc(doc(db,"worlds",g),{["players."+u.id]:deleteField(),["stats."+u.id]:deleteField(),["actions."+u.id]:deleteField()})}catch(e){}
+      })};
+    const btns=u=>{
+      const L=[],mgr=u.role=="player"||isOwner();
+      if(isOwner()&&u.status=="approved"){
+        if(u.role=="player")L.push(b("Zum Admin machen",()=>{if(confirm(u.name+" zum Admin machen? Admins können Spiele leiten und Spieler entfernen."))run(()=>updateDoc(doc(db,"users",u.id),{role:"coadmin"}))}));
+        else if(u.role=="coadmin")L.push(b("Admin entziehen",()=>{if(confirm(u.name+" die Admin-Rechte entziehen?"))run(()=>updateDoc(doc(db,"users",u.id),{role:"player"}))},1));
+      }
+      if(u.game)L.push(b("Aus Spiel nehmen",()=>fromGame(u),1));
+      if(!mgr)return L;
+      if(u.status=="approved")L.push(b("Sperren",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1));
+      else if(u.status=="pending")L.push(b("Annehmen",()=>set(u,"approved")),b("Ablehnen",()=>set(u,"rejected"),1),b("Entfernen",()=>rem(u),1));
+      else if(u.status=="removed")L.push(b("Wiederherstellen",()=>set(u,"approved")));
+      else L.push(b("Annehmen",()=>set(u,"approved")),b("Entfernen",()=>rem(u),1));
+      return L;
+    };
+    const items=us.map(u=>h("div",{class:"item"},h("b",{},u.name+" · "+(u.username||u.email)),h("span",{class:"muted"},(roleLab[u.role]||u.role)+" · "+(lab[u.status]||u.status)+(u.game?" · Spiel: "+gname(u.game):"")),
+      h("div",{class:"row",style:"margin-top:6px"},...btns(u))));
+    $("#userlist").replaceChildren(...(items.length?items:[h("p",{class:"muted"},"Noch keine weiteren Accounts.")]));
+  },e=>say(e.message));
+}
+
+onAuthStateChanged(auth,u=>{
+  $("#boot").hidden=true;
+  unsubU&&unsubU();unsubA&&unsubA();unsubA=null;profile=null;unsub&&unsub();unsub=null;W=null;unsubG&&unsubG();unsubG=null;GAMES=[];curGame=null;clearInterval(beatT);beatT=0;gameGone=false;migrated=false;unsubM&&unsubM();unsubM=null;unsubM2&&unsubM2();unsubM2=null;mA=[];mB=[];msgs=[];chat=null;
+  if(!u){uid=null;W=null;authUI();show();return}
+  uid=u.uid;show();
+  unsubU=onSnapshot(doc(db,"users",uid),s=>{
+    const was=ok();profile=s.exists()?s.data():null;show();
+    if(ok()&&!was){watchGames();migrateLegacy()}
+    if(ok()&&GM()&&!unsubA)adminWatch();
+    syncPlayerGame();renderHome();
+  },e=>say("Fehler: "+e.message));
+});
+authUI();
+</script>
+</body>
+</html>
